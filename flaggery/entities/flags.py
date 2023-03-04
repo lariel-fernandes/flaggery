@@ -1,46 +1,40 @@
 from abc import ABC, abstractmethod
+from collections import defaultdict
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, List
 
 
-@dataclass(frozen=True, eq=True, kw_only=True)
+@dataclass(eq=True, kw_only=True)
 class Flag:
-    name: str
-    enabled: bool
-    scope: str
-    abtest_exp: Optional[int] = None
-    abtest_grp: Optional[int] = None
-    rollout_revision: Optional[int] = None
-
-    def __post_init__(self):
-        assert self.scope in ['abtest', 'rollout']
-        if self.scope == 'abtest':
-            assert isinstance(self.abtest_exp, int)
-            assert isinstance(self.abtest_grp, int)
-        elif self.scope == 'rollout':
-            assert isinstance(self.rollout_revision, int)
-        else:
-            raise ValueError(f"Invalid scope: {self.scope}")
+    pass
 
 
 class FlagsClient(ABC):
 
     @abstractmethod
-    def load_flags(self, client_id: int) -> Dict[str, Flag]:
+    def get_active_flags(self, bucket_id: int) -> List[str]:
         pass
 
     @abstractmethod
-    def insert_flag(self, client_id: int, flag: Flag):
+    def batch_set_flag(self, flag_name: str, activate: List[int], deactivate: List[int]):
+        pass
+
+    @abstractmethod
+    def set_bucket_flags(self, bucket_id: int, activate: List[str], deactivate: List[str]):
         pass
 
 
 class InMemoryFlags(FlagsClient):
 
-    def __int__(self, lookup: Dict[int, Dict[str, Flag]]):
-        self.lookup = lookup
+    def __int__(self, flags: Dict[int, Dict[str, bool]]):
+        self.flags = defaultdict(lambda: defaultdict(lambda: False))
+        self.flags.update(**flags)
 
-    def load_flags(self, client_id: int) -> Dict[str, Flag]:
-        return self.lookup.get(client_id, {})
+    def get_active_flags(self, bucket_id: int) -> List[str]:
+        pass
 
-    def insert_flag(self, client_id: int, flag: Flag):
-        self.lookup[client_id][flag.name] = flag
+    def batch_set_flag(self, flag_name: str, active_buckets: List[int], inactive_buckets: List[int]):
+        pass
+
+    def set_bucket_flags(self, bucket_id: int, activate: List[str], deactivate: List[str]):
+        pass

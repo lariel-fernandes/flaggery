@@ -1,57 +1,65 @@
-import time
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from threading import Thread
-from typing import Dict
+from typing import Dict, List
 
-from flaggery.entities.flags import Flag
+from flaggery import utils
+from flaggery.entities.buckets import Bucket
 
 
-@dataclass(frozen=True, eq=True, kw_only=True)
+class RolloutNotFound(Exception):
+    def __int__(self, flag_name: str):
+        super().__init__(f"No rollout for flag {flag_name}")
+
+
+class RolloutExists(Exception):
+    def __int__(self, flag_name: str):
+        super().__init__(f"Rollout exists for flag {flag_name}")
+
+
+@dataclass(eq=True, kw_only=True)
 class Rollout:
     flag_name: str
-    revision: int
     proportion: float
-
-    def __post_init__(self):
-        assert 0 <= self.proportion <= 1
-
-    def overrides(self, flag: Flag) -> bool:
-        return flag.scope == 'abtest' or flag.rollout_revision < self.revision
+    active: List[int]
+    inactive: List[int]
 
 
 class RolloutsClient(ABC):
 
-    def __int__(self, update_time_sec: int = 60):
-        self.update_time_sec = update_time_sec
-        self.rollouts = {}
-        self.update()
-        self.updater = Thread(target=self.update_cycle)
-        self.updater.start()
-
-    def update(self):
-        self.rollouts = self.load_rollouts()
-
-    def update_cycle(self):
-        while True:
-            time.sleep(self.update_time_sec)
-            self.update()
+    @abstractmethod
+    def get_rollouts(self) -> List[Rollout]:
+        pass
 
     @abstractmethod
-    def load_rollouts(self) -> Dict[str, Rollout]:
+    def get_rollout(self, flag_name: str) -> Rollout:
+        pass
+
+    @abstractmethod
+    def upsert_rollout(self, rollout: Rollout):
+        pass
+
+    @abstractmethod
+    def has_rollout(self, flag_name: str) -> bool:
         pass
 
 
 class InMemoryRollouts(RolloutsClient):
 
-    def __int__(self, **kwargs):
-        self.next_rollouts = {}
-        super().__int__(**kwargs)
+    def __int__(self, rollouts: List[Rollout]):
+        self.rollouts = {r.flag_name: r for r in rollouts}
 
-    def load_rollouts(self) -> Dict[str, Rollout]:
-        if self.next_rollouts is None:
-            return self.rollouts
+    def get_rollouts(self) -> List[Rollout]:
+        return list(self.rollouts.values())
+
+    def get_rollout(self, flag_name: str) -> Rollout:
+        if b := self.rollouts.get(flag_name):
+            return b
         else:
-            retval = self.next_rollouts
-            self.next_rollouts = None
-            return retval
+            raise RolloutNotFound(flag_name)
+
+    def upsert_rollout(self, rollout: Rollout):
+        self.rollouts[rollout.flag_name] = rollout
+
+    def has_rollout(self, flag_name: str) -> bool:
+        return flag_name in self.rollouts
