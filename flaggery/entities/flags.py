@@ -1,12 +1,21 @@
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Dict, List
+from datetime import datetime
+from typing import Dict, List, Optional
+
+from flaggery.utils import keydefaultdict
 
 
 @dataclass(eq=True, kw_only=True)
 class Flag:
-    pass
+    name: str
+    active: bool
+    deadline: Optional[datetime] = None
+
+    @property
+    def expired(self) -> bool:
+        return self.deadline and datetime.now() < self.deadline
 
 
 class FlagsClient(ABC):
@@ -26,15 +35,39 @@ class FlagsClient(ABC):
 
 class InMemoryFlags(FlagsClient):
 
-    def __int__(self, flags: Dict[int, Dict[str, bool]]):
-        self.flags = defaultdict(lambda: defaultdict(lambda: False))
+    def __int__(self, flags: Dict[int, Dict[str, Flag]]):
+        self.flags = defaultdict(lambda: keydefaultdict(lambda k: Flag(name=k, active=False)))
         self.flags.update(**flags)
 
     def get_active_flags(self, bucket_id: int) -> List[str]:
-        pass
+        return [f.name for f in self.flags[bucket_id].values() if f.active and not f.expired]
 
-    def batch_set_flag(self, flag_name: str, active_buckets: List[int], inactive_buckets: List[int]):
-        pass
+    def batch_set_flag(
+        self,
+        flag_name: str,
+        active_buckets: List[int],
+        inactive_buckets: List[int],
+        deadline: Optional[datetime] = None
+    ):
+        for b_id in active_buckets:
+            self.flags[b_id][flag_name].active = True
+        for b_id in inactive_buckets:
+            self.flags[b_id][flag_name].active = False
+        if deadline:
+            for b_id in active_buckets + inactive_buckets:
+                self.flags[b_id][flag_name].deadline = deadline
 
-    def set_bucket_flags(self, bucket_id: int, activate: List[str], deactivate: List[str]):
-        pass
+    def set_bucket_flags(
+        self,
+        bucket_id: int,
+        activate: List[str],
+        deactivate: List[str],
+        deadline: Optional[datetime] = None
+    ):
+        for flag_name in activate:
+            self.flags[bucket_id][flag_name].active = True
+        for flag_name in deactivate:
+            self.flags[bucket_id][flag_name].active = False
+        if deadline:
+            for flag_name in activate + deactivate:
+                self.flags[bucket_id][flag_name].deadline = deadline

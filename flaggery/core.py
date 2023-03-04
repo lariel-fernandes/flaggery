@@ -1,14 +1,16 @@
 import math
 import sys
+from collections import defaultdict
+from typing import List
 
 from flaggery import utils
-from flaggery.entities.accounts import AccountsClient
+from flaggery.entities.accounts import AccountsClient, AccountNotFound
 from flaggery.entities.buckets import BucketsClient
 from flaggery.entities.flags import FlagsClient
 from flaggery.entities.rollouts import RolloutsClient, Rollout, RolloutExists
 
 
-class Database:
+class Flaggery:
 
     def __int__(
         self,
@@ -21,6 +23,15 @@ class Database:
         self.buckets_cli = buckets_cli
         self.rollouts_cli = rollouts_cli
         self.flags_cli = flags_cli
+
+    def get_acc_flags(self, acc_id: int) -> List[str]:
+        # TODO: consider group overrides
+        try:
+            b_id = self.acc_cli.get_bucket_id(acc_id)
+        except AccountNotFound:
+            return [r.flag_name for r in self.rollouts_cli.get_rollouts() if r.proportion > 0.5]
+        else:
+            return self.flags_cli.get_active_flags(b_id)
 
     def update_rollout(self, flag_name: str, proportion: float):
         rollout = self.rollouts_cli.get_rollout(flag_name)
@@ -96,16 +107,27 @@ class Database:
         self.buckets_cli.set_bucket_weight(bucket_id=arg_min, weight=min_weigh + weight)
         return arg_min
 
-    def add_bucket(self) -> int:
-        b_id = self.buckets_cli.add_bucket()
-        activated, deactivated = [], []
+    def increase_buckets(self, n: int = 2) -> List[int]:
+        assert n % 2 == 0, "Buckets must be increased in even amounts"
+        b_ids = [self.buckets_cli.add_bucket() for _ in range(n)]
+        activated, deactivated = defaultdict(lambda: list()), defaultdict(lambda: list())
         for rollout in self.rollouts_cli.get_rollouts():
-            if rollout.proportion > 0.5:
-                rollout.active.append(b_id)
-                activated.append(rollout.flag_name)
+            if rollout.proportion >= 1.0:
+                rollout.active += b_ids
+                for b_id in b_ids:
+                    activated[b_id].append(rollout.flag_name)
+            elif rollout.proportion <= 0.0:
+                rollout.inactive += b_ids
+                for b_id in b_ids:
+                    deactivated[b_id].append(rollout.flag_name)
             else:
-                rollout.inactive.append(b_id)
-                deactivated.append(rollout.flag_name)
+                rollout.active += b_ids[:int(n/2)]
+                rollout.inactive += b_ids[int(n/2):]
+                for b_id in b_ids[:int(n/2)]:
+                    activated[b_id].append(rollout.flag_name)
+                for b_id in b_ids[int(n/2):]:
+                    deactivated[b_id].append(rollout.flag_name)
             self.rollouts_cli.upsert_rollout(rollout)
-        self.flags_cli.set_bucket_flags(b_id, activated, deactivated)
-        return b_id
+        for b_id in b_ids:
+            self.flags_cli.set_bucket_flags(b_id, activated[b_id], deactivated[b_id])
+        return b_ids
