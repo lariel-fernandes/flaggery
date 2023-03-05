@@ -48,6 +48,7 @@ class AbGroup:
     name: str
     flags: Set[str]
     proportion: float
+    buckets: Set[int]
 
 
 @dataclass(eq=True, kw_only=True)

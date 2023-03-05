@@ -84,7 +84,7 @@ class Coordinator:
         else:
             active, inactive = utils.partition_by_weight(
                 partition_proportions=[proportion, 1.0 - proportion],
-                *list(weighed_buckets.items())
+                weighed_elements=list(weighed_buckets.items())
             )
         rollout = Rollout(
             flag_name=flag_name,
@@ -155,7 +155,7 @@ class Coordinator:
             else:
                 assignments = utils.partition_by_weight(
                     partition_proportions=[rollout.proportion, 1.0 - rollout.proportion],
-                    *list(zip(b_ids, [1]*len(b_ids)))
+                    weighed_elements=list(zip(b_ids, [1]*len(b_ids)))
                 )
                 rollout.active.update(assignments[0])
                 rollout.inactive.update(assignments[1])
@@ -187,9 +187,10 @@ class Coordinator:
         buckets = self.buckets_cli.get_weighed_buckets()
         assignments = utils.partition_by_weight(
             partition_proportions=[grp.proportion for grp in test.groups],
-            *list(buckets.items())
+            weighed_elements=list(buckets.items())
         )
         for grp_idx, group in enumerate(test.groups):
-            for bucket_id in assignments[grp_idx]:
+            group.buckets = set(assignments[grp_idx])
+            for bucket_id in group.buckets:
                 self.flags_cli.set_bucket_flags(bucket_id, group.flags, set(), test.launch, test.deadline)
         return self.abtest_cli.add_abtest(test)

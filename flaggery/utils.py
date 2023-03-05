@@ -1,8 +1,9 @@
 import math
 import random
+import sys
 from collections import defaultdict
-from typing import Dict, List
-from queue import Queue
+from queue import Queue, LifoQueue
+from typing import Tuple, List
 
 
 def shuffle(_list: list) -> list:
@@ -10,11 +11,18 @@ def shuffle(_list: list) -> list:
     return _list
 
 
-def shuffled_queue(_list: list) -> Queue:
-    queue = Queue(len(_list))
+def shuffled_queue(_list: list, lifo: bool = False) -> Queue:
+    if lifo:
+        queue = LifoQueue(len(_list))
+    else:
+        queue = Queue(len(_list))
     for x in shuffle(_list):
         queue.put(x)
     return queue
+
+
+def shuffled_stack(_list: list) -> Queue:
+    return shuffled_queue(_list, lifo=True)
 
 
 class keydefaultdict(defaultdict):
@@ -26,14 +34,15 @@ class keydefaultdict(defaultdict):
             return ret
 
 
-def partition_by_weight(partition_proportions: List[float], *weighed_elements: (int, int)) -> List[List[int]]:
+def partition_by_weight(partition_proportions: List[float], weighed_elements: List[Tuple[int, int]]) -> List[List[int]]:
     num_partitions = len(partition_proportions)
     assert num_partitions >= 2
+    assert sum(partition_proportions) == 1.0
     total_weight = sum(e_wg for _, e_wg in weighed_elements)
     curr_weights = [0] * num_partitions
     target_weights = [math.floor(total_weight * proportion) for proportion in partition_proportions]
-    assignments = [list()] * num_partitions
-    queue = shuffled_queue(weighed_elements)
+    assignments = [list() for _ in range(num_partitions)]
+    queue = shuffled_stack(weighed_elements)
     while queue.qsize() > 0:
         stuck = True
         for part_idx in range(num_partitions):
@@ -44,9 +53,17 @@ def partition_by_weight(partition_proportions: List[float], *weighed_elements: (
                 stuck = False
             else:
                 queue.put((element_id, element_weight))
-        if stuck:
-            part_idx = random.randint(0, num_partitions - 1)
+            if queue.qsize() <= 0:
+                break
+        if stuck and queue.qsize() >= 0:
             element_id, element_weight = queue.get()
-            assignments[part_idx].append(element_id)
-            curr_weights[part_idx] += element_weight
+            min_error = sys.maxsize
+            chosen_part = None
+            for part_idx in range(num_partitions):
+                error = curr_weights[part_idx] + element_weight - target_weights[part_idx]
+                if error < min_error:
+                    min_error = error
+                    chosen_part = part_idx
+            assignments[chosen_part].append(element_id)
+            curr_weights[chosen_part] += element_weight
     return assignments
