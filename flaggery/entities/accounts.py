@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Dict, List
+from typing import List
 
 
 class AccountNotFound(Exception):
@@ -23,23 +23,14 @@ class Account:
 class AccountsClient(ABC):
 
     @abstractmethod
-    def get_bucket_id(self, acc_id: int) -> int:
+    def get_account(self, acc_id: int) -> Account:
         pass
 
     @abstractmethod
-    def get_weight(self, acc_id: int) -> int:
+    def upsert_account(self, acc: Account):
         pass
 
-    @abstractmethod
-    def add_account(self, acc_id: int, weight: int, bucket_id: int):
-        pass
-
-    @abstractmethod
-    def update_account_weight(self, acc_id: int, weight: int):
-        pass
-
-    @abstractmethod
-    def update_account_bucket(self, acc_id: int, bucket_id: int):
+    def has_account(self, acc_id: int) -> bool:
         pass
 
     @abstractmethod
@@ -49,8 +40,8 @@ class AccountsClient(ABC):
 
 class InMemoryAccounts(AccountsClient):
 
-    def __int__(self, accounts: Dict[int, Account]):
-        self.accounts = accounts
+    def __init__(self, accounts: List[Account] = None):
+        self.accounts = {acc.id: acc for acc in accounts or []}
 
     def get_account(self, acc_id: int) -> Account:
         if acc := self.accounts.get(acc_id):
@@ -58,22 +49,11 @@ class InMemoryAccounts(AccountsClient):
         else:
             raise AccountNotFound(acc_id)
 
-    def get_bucket_id(self, acc_id: int) -> int:
-        return self.get_account(acc_id).bucket_id
+    def upsert_account(self, acc: Account):
+        self.accounts[acc.id] = acc
 
-    def get_weight(self, acc_id: int) -> int:
-        return self.get_account(acc_id).weight
-
-    def add_account(self, acc_id: int, weight: int, bucket_id: int):
-        if acc_id in self.accounts:
-            raise AccountExists(acc_id)
-        self.accounts[acc_id] = Account(id=acc_id, weight=weight, bucket_id=bucket_id)
-
-    def update_account_weight(self, acc_id: int, weight: int):
-        self.get_account(acc_id).weight = weight
-
-    def update_account_bucket(self, acc_id: int, bucket_id: int):
-        self.get_account(acc_id).bucket_id = bucket_id
+    def has_account(self, acc_id: int) -> bool:
+        return acc_id in self.accounts
 
     def get_bucket_accounts(self, bucket_ids: List[int]) -> List[int]:
         return [acc.id for acc in self.accounts.values() if acc.bucket_id in bucket_ids]

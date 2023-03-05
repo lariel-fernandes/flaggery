@@ -37,8 +37,8 @@ class BucketsClient(ABC):
 
 class InMemoryBuckets(BucketsClient):
 
-    def __int__(self, buckets: List[Bucket]):
-        self.buckets = {b.id: b for b in buckets}
+    def __init__(self, buckets: List[Bucket] = None):
+        self.buckets = {b.id: b for b in buckets or []}
 
     def get_bucket(self, bucket_id: int) -> Bucket:
         if b := self.buckets.get(bucket_id):
@@ -60,4 +60,4 @@ class InMemoryBuckets(BucketsClient):
         self.get_bucket(bucket_id).weight = weight
 
     def get_weighed_buckets(self) -> Dict[int, int]:
-        return {b.id: b.weight for b in self.buckets}
+        return {b.id: b.weight for b in self.buckets.values()}

@@ -1,10 +1,6 @@
-import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Dict, List
-
-from flaggery import utils
-from flaggery.entities.buckets import Bucket
+from typing import List, Set
 
 
 class RolloutNotFound(Exception):
@@ -21,8 +17,8 @@ class RolloutExists(Exception):
 class Rollout:
     flag_name: str
     proportion: float
-    active: List[int]
-    inactive: List[int]
+    active: Set[int]
+    inactive: Set[int]
 
 
 class RolloutsClient(ABC):
@@ -46,8 +42,8 @@ class RolloutsClient(ABC):
 
 class InMemoryRollouts(RolloutsClient):
 
-    def __int__(self, rollouts: List[Rollout]):
-        self.rollouts = {r.flag_name: r for r in rollouts}
+    def __init__(self, rollouts: List[Rollout] = None):
+        self.rollouts = {r.flag_name: r for r in rollouts or []}
 
     def get_rollouts(self) -> List[Rollout]:
         return list(self.rollouts.values())
