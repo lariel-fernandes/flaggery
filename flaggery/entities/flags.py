@@ -11,11 +11,20 @@ from flaggery.utils import keydefaultdict
 class Flag:
     name: str
     active: bool
+    launch: Optional[datetime] = None
     deadline: Optional[datetime] = None
 
     @property
     def expired(self) -> bool:
-        return self.deadline and datetime.now() < self.deadline
+        return self.deadline and datetime.now() > self.deadline
+
+    @property
+    def launched(self) -> bool:
+        return self.launch is None or datetime.now() > self.launch
+
+    @property
+    def valid(self) -> bool:
+        return self.launched and not self.expired
 
 
 class FlagsClient(ABC):
@@ -25,11 +34,24 @@ class FlagsClient(ABC):
         pass
 
     @abstractmethod
-    def batch_set_flag(self, flag_name: str, activate: Set[int], deactivate: Set[int]):
+    def batch_set_flag(
+        self,
+        flag_name: str,
+        active_buckets: Set[int],
+        inactive_buckets: Set[int],
+        deadline: Optional[datetime] = None
+    ):
         pass
 
     @abstractmethod
-    def set_bucket_flags(self, bucket_id: int, activate: Set[str], deactivate: Set[str]):
+    def set_bucket_flags(
+        self,
+        bucket_id: int,
+        activate: Set[str],
+        deactivate: Set[str],
+        launch: Optional[datetime] = None,
+        deadline: Optional[datetime] = None
+    ):
         pass
 
 
@@ -40,7 +62,7 @@ class InMemoryFlags(FlagsClient):
         self.flags.update(**flags or {})
 
     def get_active_flags(self, bucket_id: int) -> List[str]:
-        return [f.name for f in self.flags[bucket_id].values() if f.active and not f.expired]
+        return [f.name for f in self.flags[bucket_id].values() if f.active and f.valid]
 
     def batch_set_flag(
         self,
@@ -62,12 +84,15 @@ class InMemoryFlags(FlagsClient):
         bucket_id: int,
         activate: Set[str],
         deactivate: Set[str],
+        launch: Optional[datetime] = None,
         deadline: Optional[datetime] = None
     ):
-        for flag_name in activate:
-            self.flags[bucket_id][flag_name].active = True
-        for flag_name in deactivate:
-            self.flags[bucket_id][flag_name].active = False
-        if deadline:
-            for flag_name in activate.union(deactivate):
-                self.flags[bucket_id][flag_name].deadline = deadline
+        active_pairs = list(zip(activate, [True]*len(activate)))
+        inactive_pairs = list(zip(deactivate, [False]*len(deactivate)))
+        for flag_name, status in active_pairs + inactive_pairs:
+            self.flags[bucket_id][flag_name] = Flag(
+                name=flag_name,
+                active=status,
+                launch=launch,
+                deadline=deadline
+            )
