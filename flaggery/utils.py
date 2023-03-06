@@ -2,8 +2,10 @@ import math
 import random
 import sys
 from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from queue import Queue, LifoQueue
-from typing import Tuple, List
+from typing import Tuple, List, Any
 
 
 def shuffle(_list: list) -> list:
@@ -67,3 +69,32 @@ def partition_by_weight(partition_proportions: List[float], weighed_elements: Li
             assignments[chosen_part].append(element_id)
             curr_weights[chosen_part] += element_weight
     return assignments
+
+
+@dataclass(eq=True, kw_only=True, frozen=True)
+class CachedVal:
+    value: Any
+    expiration: datetime
+
+    @property
+    def expired(self) -> bool:
+        return datetime.now() > self.expiration
+
+
+class CacheTool:
+
+    def __init__(self, expiry_sec: int):
+        self.expiry_sec = expiry_sec
+        self.cache = defaultdict(lambda: dict())
+
+    def get_or_compute(self, keyspace: str, method: callable, args):
+        cache = self.cache[keyspace]
+        if (cached := cache.get(args)) and not cached.expired:
+            return cached.value
+        else:
+            retval = method(*args)
+            cache[args] = CachedVal(
+                value=retval,
+                expiration=datetime.now() + timedelta(seconds=self.expiry_sec)
+            )
+            return retval

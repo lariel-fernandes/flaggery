@@ -2,25 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import List, Set
 
-
-class RolloutNotFound(Exception):
-    def __int__(self, flag_name: str):
-        super().__init__(f"No rollout for flag {flag_name}")
-
-
-class RolloutExists(Exception):
-
-    @classmethod
-    def for_requested_abtest(cls, flag_name: str, proportion: float):
-        return cls(
-            f"Cannot create ab-test on flag '{flag_name}', already rolled-out at {round(proportion * 100)}%"
-        )
-
-    @classmethod
-    def for_requested_rollout(cls, flag_name: str, proportion: float):
-        return cls(
-            f"Cannot create new rollout on flag '{flag_name}', already rolled-out at {round(proportion * 100)}%"
-        )
+from flaggery.exceptions import RolloutNotFound
 
 
 @dataclass(eq=True, kw_only=True)

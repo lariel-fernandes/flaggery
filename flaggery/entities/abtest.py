@@ -4,43 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Set
 
-
-class AbTestNotFound(Exception):
-
-    @classmethod
-    def by_id(cls, test_id: int):
-        return cls(f"No ab-test for id {test_id}")
-
-    @classmethod
-    def by_flag(cls, flag_name: str):
-        return cls(f"No ab-test for flag {flag_name}")
-
-
-class AbTestExists(Exception):
-
-    @classmethod
-    def for_requested_abtest(cls, flag_name: str, test_id: int, test_name: str, deadline: datetime):
-        return cls(
-            f"Cannot create ab-test on flag '{flag_name}', "
-            f"already used in ab-test '{test_name}' (id={test_id}) "
-            f"until {deadline.isoformat()}"
-        )
-
-    @classmethod
-    def for_requested_rollout(cls, flag_name: str, test_id: int, test_name: str, deadline: datetime):
-        return cls(
-            f"Cannot create rollout on flag '{flag_name}', "
-            f"already used in ab-test '{test_name}' (id={test_id}) "
-            f"until {deadline.isoformat()}"
-        )
-
-    @classmethod
-    def for_requested_rollout_increase(cls, flag_name: str, test_id: int, test_name: str, deadline: datetime):
-        return cls(
-            f"Cannot increase rollout on flag '{flag_name}', "
-            f"already used in ab-test '{test_name}' (id={test_id}) "
-            f"until {deadline.isoformat()}"
-        )
+from flaggery.exceptions import AbTestNotFound
 
 
 @dataclass(eq=True, kw_only=True)

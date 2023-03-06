@@ -2,15 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import List
 
-
-class AccountNotFound(Exception):
-    def __int__(self, acc_id: int):
-        super().__init__(acc_id)
-
-
-class AccountExists(Exception):
-    def __int__(self, acc_id: int):
-        super().__init__(acc_id)
+from flaggery.exceptions import AccountNotFound
 
 
 @dataclass(eq=True, kw_only=True)
