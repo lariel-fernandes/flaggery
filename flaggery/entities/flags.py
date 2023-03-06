@@ -30,7 +30,7 @@ class Flag:
 class FlagsClient(ABC):
 
     @abstractmethod
-    def get_active_flags(self, bucket_id: int) -> List[str]:
+    def get_active_flags(self, bucket_id: int) -> Set[str]:
         pass
 
     @abstractmethod
@@ -61,8 +61,8 @@ class InMemoryFlags(FlagsClient):
         self.flags = defaultdict(lambda: keydefaultdict(lambda k: Flag(name=k, active=False)))
         self.flags.update(**flags or {})
 
-    def get_active_flags(self, bucket_id: int) -> List[str]:
-        return [f.name for f in self.flags[bucket_id].values() if f.active and f.valid]
+    def get_active_flags(self, bucket_id: int) -> Set[str]:
+        return set([f.name for f in self.flags[bucket_id].values() if f.active and f.valid])
 
     def batch_set_flag(
         self,

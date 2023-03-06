@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import List
+from typing import List, Set
 
 from flaggery.exceptions import AccountNotFound
 
@@ -10,6 +10,7 @@ class Account:
     id: int
     weight: int
     bucket_id: int
+    groups: Set[str]
 
 
 class AccountsClient(ABC):
@@ -27,6 +28,14 @@ class AccountsClient(ABC):
 
     @abstractmethod
     def get_bucket_accounts(self, bucket_id: int) -> List[int]:
+        pass
+
+    @abstractmethod
+    def add_to_group(self, acc_id: int, grp_name: str):
+        pass
+
+    @abstractmethod
+    def rm_from_group(self, acc_id: int, grp_name: str):
         pass
 
 
@@ -49,3 +58,9 @@ class InMemoryAccounts(AccountsClient):
 
     def get_bucket_accounts(self, bucket_ids: List[int]) -> List[int]:
         return [acc.id for acc in self.accounts.values() if acc.bucket_id in bucket_ids]
+
+    def add_to_group(self, acc_id: int, grp_name: str):
+        self.get_account(acc_id).groups.add(grp_name)
+
+    def rm_from_group(self, acc_id: int, grp_name: str):
+        self.get_account(acc_id).groups.discard(grp_name)

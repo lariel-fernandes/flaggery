@@ -1,10 +1,12 @@
 import math
 import random
 import sys
+import time
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from queue import Queue, LifoQueue
+from threading import Thread
 from typing import Tuple, List, Any
 
 
@@ -83,9 +85,23 @@ class CachedVal:
 
 class CacheTool:
 
-    def __init__(self, expiry_sec: int):
+    def __init__(self, expiry_sec: int, cleanup_interval_sec: int):
         self.expiry_sec = expiry_sec
+        self.cleanup_interval_sec = cleanup_interval_sec
         self.cache = defaultdict(lambda: dict())
+        self.cleanup_thread = Thread(target=self.cleanup_cycle)
+        self.cleanup_thread.start()
+
+    def cleanup_cycle(self):
+        while True:
+            time.sleep(self.cleanup_interval_sec)
+            self.cleanup()
+
+    def cleanup(self):
+        for cache_space in self.cache.values():
+            expired_keys = [k for k, v in cache_space.items() if v.expired]
+            for key in expired_keys:
+                cache_space.pop(key, None)
 
     def get_or_compute(self, keyspace: str, method: callable, args):
         cache = self.cache[keyspace]

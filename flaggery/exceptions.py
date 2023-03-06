@@ -1,6 +1,16 @@
 from datetime import datetime
 
 
+class GroupExists(Exception):
+    def __init__(self, group_name: str):
+        super().__init__(group_name)
+
+
+class GroupNotFound(Exception):
+    def __init__(self, group_name: str):
+        super().__init__(f"No account group named '{group_name}'")
+
+
 class FailedToAddBucket(Exception):
     pass
 

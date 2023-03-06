@@ -1,16 +1,17 @@
 import math
 import sys
 from collections import defaultdict
-from typing import List
+from typing import List, Set
 
 from flaggery import utils
 from flaggery.entities.abtest import AbTest, AbTestsClient
 from flaggery.entities.accounts import AccountsClient, Account
 from flaggery.entities.buckets import BucketsClient
 from flaggery.entities.flags import FlagsClient
+from flaggery.entities.groups import GroupsClient
 from flaggery.entities.rollouts import RolloutsClient, Rollout
 from flaggery.exceptions import AbTestNotFound, AbTestExists, AccountNotFound, AccountExists, RolloutNotFound, \
-    RolloutExists
+    RolloutExists, GroupExists, GroupNotFound
 
 
 class Coordinator:
@@ -21,22 +22,28 @@ class Coordinator:
         buckets_cli: BucketsClient,
         rollouts_cli: RolloutsClient,
         abtest_cli: AbTestsClient,
-        flags_cli: FlagsClient
+        flags_cli: FlagsClient,
+        groups_cli: GroupsClient
     ):
         self.acc_cli = acc_cli
         self.buckets_cli = buckets_cli
         self.rollouts_cli = rollouts_cli
         self.abtest_cli = abtest_cli
         self.flags_cli = flags_cli
+        self.groups_cli = groups_cli
 
-    def get_acc_flags(self, acc_id: int) -> List[str]:
-        # TODO: consider group overrides
+    def get_acc_flags(self, acc_id: int) -> Set[str]:
         try:
             acc = self.acc_cli.get_account(acc_id)
         except AccountNotFound:
-            return [r.flag_name for r in self.rollouts_cli.get_rollouts() if r.proportion > 0.5]
+            return set([r.flag_name for r in self.rollouts_cli.get_rollouts() if r.proportion > 0.5])
         else:
-            return self.flags_cli.get_active_flags(acc.bucket_id)
+            flags = self.flags_cli.get_active_flags(acc.bucket_id)
+            for grp in acc.groups:
+                enable, disable = self.groups_cli.get_group_overrides(grp)
+                flags.update(enable)
+                flags.difference_update(disable)
+            return flags
 
     def add_account(self, acc_id: int, weight: int) -> int:
         if self.acc_cli.has_account(acc_id):
@@ -196,3 +203,27 @@ class Coordinator:
             for bucket_id in group.buckets:
                 self.flags_cli.set_bucket_flags(bucket_id, group.flags, set(), test.launch, test.deadline)
         return self.abtest_cli.add_abtest(test)
+
+    def add_group(self, grp_name: str):
+        if self.groups_cli.has_group(grp_name):
+            raise GroupExists(grp_name)
+        else:
+            self.groups_cli.add_group(grp_name)
+
+    def add_to_group(self, acc_id: int, grp_name: str):
+        if not self.groups_cli.has_group(grp_name):
+            raise GroupNotFound(grp_name)
+        self.acc_cli.add_to_group(acc_id, grp_name)
+
+    def rm_from_group(self, acc_id: int, grp_name: str):
+        self.acc_cli.rm_from_group(acc_id, grp_name)
+
+    def add_override(self, grp_name: str, flag_name: str, enable: bool):
+        method = self.groups_cli.enable_flag if enable else self.groups_cli.disable_flag
+        method(group_name=grp_name, flag_name=flag_name)
+
+    def rm_override(self, grp_name: str, flag_name: str):
+        self.groups_cli.rm_override(grp_name, flag_name)
+
+    def get_group_overrides(self, grp_name: str) -> (Set[str], Set[str]):
+        return self.groups_cli.get_group_overrides(grp_name)
