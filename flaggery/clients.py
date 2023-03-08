@@ -31,6 +31,11 @@ class BucketsClient(ABC):
 
 class FlagsClient(ABC):
 
+    @classmethod
+    @abstractmethod
+    def from_conf(cls, **__):
+        pass
+
     @abstractmethod
     def get_active_flags(self, bucket_id: int) -> Set[str]:
         pass
@@ -61,7 +66,7 @@ class GroupsClient(ABC):
 
     @classmethod
     @abstractmethod
-    def from_conf(cls, **kwargs):
+    def from_conf(cls, **__):
         pass
 
     @abstractmethod
@@ -91,6 +96,11 @@ class GroupsClient(ABC):
 
 class RolloutsClient(ABC):
 
+    @classmethod
+    @abstractmethod
+    def from_conf(cls, **__):
+        pass
+
     @abstractmethod
     def get_rollouts(self) -> List[Rollout]:
         pass
@@ -109,6 +119,11 @@ class RolloutsClient(ABC):
 
 
 class AbTestsClient(ABC):
+
+    @classmethod
+    @abstractmethod
+    def from_conf(cls, **__):
+        pass
 
     @abstractmethod
     def add_abtest(self, abtest: AbTest) -> int:
@@ -136,6 +151,11 @@ class AbTestsClient(ABC):
 
 
 class AccountsClient(ABC):
+
+    @classmethod
+    @abstractmethod
+    def from_conf(cls, **__):
+        pass
 
     @abstractmethod
     def get_account(self, acc_id: int) -> Account:

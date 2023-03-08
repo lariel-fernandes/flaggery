@@ -2,7 +2,7 @@ import math
 import sys
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from typing import List, Set, Union
+from typing import List, Set, Union, Type
 
 from flaggery import utils
 from flaggery.caching import get_cache_for
@@ -320,3 +320,13 @@ class GranularCoordinator(Coordinator):
 
     def get_group_overrides(self, grp_name: str) -> (Set[str], Set[str]):
         return self.groups_cli.get_group_overrides(grp_name)
+
+
+def load_coordinator(conf: CoordinatorConf) -> Coordinator:
+    coo_cls: Type[Coordinator] = utils.find_plugin(
+        group='flaggery.coordinators',
+        name=conf.type,
+        exc_factory_none=lambda _, name: ConfigurationError(f"No coordinator for type {conf.type}"),
+        exc_factory_multi=lambda _, name: ConfigurationError(f"Multiple coordinators for type {conf.type}")
+    )
+    return coo_cls.from_conf(conf)

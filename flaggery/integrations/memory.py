@@ -11,8 +11,12 @@ from flaggery.utils import keydefaultdict
 
 class InMemoryAbTests(AbTestsClient):
 
-    def __int__(self, abtests: List[AbTest]):
-        self.abtests = {test.id: test for test in abtests}
+    def __init__(self, abtests: List[AbTest] = None):
+        self.abtests = {test.id: test for test in abtests or []}
+
+    @classmethod
+    def from_conf(cls):
+        return cls()
 
     def add_abtest(self, abtest: AbTest) -> int:
         while True:
@@ -54,6 +58,10 @@ class InMemoryAccounts(AccountsClient):
 
     def __init__(self, accounts: List[Account] = None):
         self.accounts = {acc.id: acc for acc in accounts or []}
+
+    @classmethod
+    def from_conf(cls):
+        return cls()
 
     def get_account(self, acc_id: int) -> Account:
         if acc := self.accounts.get(acc_id):
@@ -115,6 +123,10 @@ class InMemoryFlags(FlagsClient):
         self.flags = defaultdict(lambda: keydefaultdict(lambda k: Flag(name=k, active=False)))
         self.flags.update(**flags or {})
 
+    @classmethod
+    def from_conf(cls):
+        return cls()
+
     def get_active_flags(self, bucket_id: int) -> Set[str]:
         return set([f.name for f in self.flags[bucket_id].values() if f.active and f.valid])
 
@@ -158,7 +170,7 @@ class InMemoryGroups(GroupsClient):
         self.groups = {g.name: g for g in groups or []}
 
     @classmethod
-    def from_conf(cls, **kwargs):
+    def from_conf(cls):
         return cls()
 
     def has_group(self, group_name: str) -> bool:
@@ -197,6 +209,10 @@ class InMemoryRollouts(RolloutsClient):
 
     def __init__(self, rollouts: List[Rollout] = None):
         self.rollouts = {r.flag_name: r for r in rollouts or []}
+
+    @classmethod
+    def from_conf(cls):
+        return cls()
 
     def get_rollouts(self) -> List[Rollout]:
         return list(self.rollouts.values())

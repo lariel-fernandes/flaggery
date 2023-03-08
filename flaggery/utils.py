@@ -2,8 +2,9 @@ import math
 import random
 import sys
 from collections import defaultdict
+from importlib.metadata import entry_points
 from queue import Queue, LifoQueue
-from typing import Tuple, List
+from typing import Tuple, List, Callable
 
 
 def shuffle(_list: list) -> list:
@@ -67,3 +68,17 @@ def partition_by_weight(partition_proportions: List[float], weighed_elements: Li
             assignments[chosen_part].append(element_id)
             curr_weights[chosen_part] += element_weight
     return assignments
+
+
+def find_plugin(
+    group: str,
+    name: str,
+    exc_factory_none: Callable[[str, str], Exception],
+    exc_factory_multi: Callable[[str, str], Exception]
+):
+    found = entry_points(group=group, name=name)
+    if len(found) == 0:
+        raise exc_factory_none(group, name)
+    if len(found) > 1:
+        raise exc_factory_multi(group, name)
+    return found[0].load()

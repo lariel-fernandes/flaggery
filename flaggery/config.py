@@ -1,6 +1,9 @@
+import os
+from dataclasses import field
 from typing import Dict, Optional, Union
 
 import yaml
+from jinja2 import Template
 from pydantic import parse_obj_as
 from pydantic.dataclasses import dataclass
 
@@ -14,14 +17,18 @@ class Caching:
 @dataclass
 class Integration:
     type: str
-    config: Dict[str, Union[str, int, bool, float]] = dict()
+    config: Dict[str, Union[str, int, bool, float]] = field(default_factory=lambda: dict())
     caching: Union[Caching, bool] = False
+
+    def __post_init__(self):
+        for key, val in self.config.items():
+            self.config[key] = Template(val).render(os.environ)
 
 
 @dataclass
 class CoordinatorConf:
-    type: str
-    integrations: Dict[str, Integration] = dict()
+    type: str = 'granular'
+    integrations: Dict[str, Integration] = field(default_factory=lambda: dict())
     default_integration: Optional[Integration] = None
     default_caching: Optional[Caching] = None
 
@@ -47,7 +54,7 @@ class Loader:
         d = yaml.safe_load(yaml_str)
         return self.load_from_dict(d)
 
-    def load_from_file(self, path: str, _format: str):
+    def load_from_file(self, path: str, _format: str = 'yaml'):
         if method := {
             'yaml': self.load_from_yaml,
             'yml': self.load_from_yaml,
@@ -56,17 +63,3 @@ class Loader:
                 return method(f.read())
         else:
             raise NotImplementedError(f"No loader method for format {_format}")
-
-
-"""
-coordinator:
-    type: granular
-    integrations:
-        buckets:
-            type: sqlalchemy
-            config:
-                connection_url: ...
-            caching:
-                
-        
-"""
