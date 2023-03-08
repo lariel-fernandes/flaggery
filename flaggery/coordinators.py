@@ -6,10 +6,10 @@ from typing import List, Set, Union, Type
 
 from flaggery import utils
 from flaggery.caching import get_cache_for
-from flaggery.clients import BucketsClient, FlagsClient, GroupsClient, RolloutsClient, AbTestsClient, AccountsClient
+from flaggery.clients import BucketsClient, FlagsClient, GroupsClient, RolloutsClient, AbTestsClient, SubjectsClient
 from flaggery.config import CoordinatorConf, Caching
-from flaggery.entities import AbTest, Account, Rollout
-from flaggery.exceptions import AbTestNotFound, AbTestExists, AccountNotFound, AccountExists, RolloutNotFound, \
+from flaggery.entities import AbTest, Subject, Rollout
+from flaggery.exceptions import AbTestNotFound, AbTestExists, SubjectNotFound, SubjectExists, RolloutNotFound, \
     RolloutExists, GroupExists, GroupNotFound, ConfigurationError
 from flaggery.integrations import load_integration
 
@@ -22,15 +22,15 @@ class Coordinator(ABC):
         pass
 
     @abstractmethod
-    def get_acc_flags(self, acc_id: int) -> Set[str]:
+    def get_subject_flags(self, sub_id: int) -> Set[str]:
         pass
 
     @abstractmethod
-    def add_account(self, acc_id: int, weight: int) -> int:
+    def add_subject(self, sub_id: int, weight: int) -> int:
         pass
 
     @abstractmethod
-    def update_acc_weight(self, acc_id: int, new_weight: int):
+    def update_subject_weight(self, sub_id: int, new_weight: int):
         pass
 
     @abstractmethod
@@ -54,11 +54,11 @@ class Coordinator(ABC):
         pass
 
     @abstractmethod
-    def add_to_group(self, acc_id: int, grp_name: str):
+    def add_to_group(self, subject_id: int, grp_name: str):
         pass
 
     @abstractmethod
-    def rm_from_group(self, acc_id: int, grp_name: str):
+    def rm_from_group(self, subject_id: int, grp_name: str):
         pass
 
     @abstractmethod
@@ -91,14 +91,14 @@ class GranularCoordinator(Coordinator):
 
     def __init__(
         self,
-        acc_cli: AccountsClient,
+        sub_cli: SubjectsClient,
         buckets_cli: BucketsClient,
         rollouts_cli: RolloutsClient,
         abtest_cli: AbTestsClient,
         flags_cli: FlagsClient,
         groups_cli: GroupsClient
     ):
-        self.acc_cli = acc_cli
+        self.sub_cli = sub_cli
         self.buckets_cli = buckets_cli
         self.rollouts_cli = rollouts_cli
         self.abtest_cli = abtest_cli
@@ -111,7 +111,7 @@ class GranularCoordinator(Coordinator):
         def_cache = conf.default_caching
         kwargs = {}
         for entity_type, arg_name in {
-            'accounts': 'acc_cli',
+            'subjects': 'sub_cli',
             'buckets': 'buckets_cli',
             'rollouts': 'rollouts_cli',
             'abtest': 'abtest_cli',
@@ -125,41 +125,41 @@ class GranularCoordinator(Coordinator):
                 raise ConfigurationError(f"No integration configured for entities of type '{entity_type}'")
         return cls(**kwargs)
 
-    def get_acc_flags(self, acc_id: int) -> Set[str]:
+    def get_subject_flags(self, sub_id: int) -> Set[str]:
         try:
-            acc = self.acc_cli.get_account(acc_id)
-        except AccountNotFound:
+            sub = self.sub_cli.get_subject(sub_id)
+        except SubjectNotFound:
             return set([r.flag_name for r in self.rollouts_cli.get_rollouts() if r.proportion > 0.5])
         else:
-            flags = self.flags_cli.get_active_flags(acc.bucket_id)
-            for grp in acc.groups:
+            flags = self.flags_cli.get_active_flags(sub.bucket_id)
+            for grp in sub.groups:
                 enable, disable = self.groups_cli.get_group_overrides(grp)
                 flags.update(enable)
                 flags.difference_update(disable)
             return flags
 
-    def add_account(self, acc_id: int, weight: int) -> int:
-        if self.acc_cli.has_account(acc_id):
-            raise AccountExists(acc_id)
+    def add_subject(self, sub_id: int, weight: int) -> int:
+        if self.sub_cli.has_subject(sub_id):
+            raise SubjectExists(sub_id)
         min_weigh = sys.maxsize
         arg_min = None
         for b_id, b_wg in self.buckets_cli.get_weighed_buckets().items():
             if b_wg < min_weigh:
                 min_weigh = b_wg
                 arg_min = b_id
-        self.acc_cli.upsert_account(Account(id=acc_id, weight=weight, bucket_id=arg_min))
+        self.sub_cli.upsert_subject(Subject(id=sub_id, weight=weight, bucket_id=arg_min, groups=set()))
         self.buckets_cli.set_bucket_weight(bucket_id=arg_min, weight=min_weigh + weight)
         return arg_min
 
-    def update_acc_weight(self, acc_id: int, new_weight: int):
-        acc = self.acc_cli.get_account(acc_id)
-        assert new_weight != acc.weight, f"Weight for account {acc_id} is already at {new_weight}"
+    def update_subject_weight(self, sub_id: int, new_weight: int):
+        sub = self.sub_cli.get_subject(sub_id)
+        assert new_weight != sub.weight, f"Weight for subject {sub_id} is already at {new_weight}"
         self.buckets_cli.set_bucket_weight(
-            acc.bucket_id,
-            self.buckets_cli.get_bucket_weight(acc.bucket_id) - acc.weight + new_weight
+            sub.bucket_id,
+            self.buckets_cli.get_bucket_weight(sub.bucket_id) - sub.weight + new_weight
         )
-        acc.weight = new_weight
-        self.acc_cli.upsert_account(acc)
+        sub.weight = new_weight
+        self.sub_cli.upsert_subject(sub)
 
     def add_rollout(self, flag_name: str, proportion: float):
         assert 0.0 <= proportion <= 1.0
@@ -303,13 +303,13 @@ class GranularCoordinator(Coordinator):
         else:
             self.groups_cli.add_group(grp_name)
 
-    def add_to_group(self, acc_id: int, grp_name: str):
+    def add_to_group(self, subject_id: int, grp_name: str):
         if not self.groups_cli.has_group(grp_name):
             raise GroupNotFound(grp_name)
-        self.acc_cli.add_to_group(acc_id, grp_name)
+        self.sub_cli.add_to_group(subject_id, grp_name)
 
-    def rm_from_group(self, acc_id: int, grp_name: str):
-        self.acc_cli.rm_from_group(acc_id, grp_name)
+    def rm_from_group(self, subject_id: int, grp_name: str):
+        self.sub_cli.rm_from_group(subject_id, grp_name)
 
     def add_override(self, grp_name: str, flag_name: str, enable: bool):
         method = self.groups_cli.enable_flag if enable else self.groups_cli.disable_flag

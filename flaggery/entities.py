@@ -50,7 +50,7 @@ class AbTest:
 
 
 @dataclass(eq=True, kw_only=True)
-class Account:
+class Subject:
     id: int
     weight: int
     bucket_id: int

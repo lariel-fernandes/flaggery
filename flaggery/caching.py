@@ -86,7 +86,7 @@ class CachedBuckets(BucketsClient):
 
 def get_cache_for(entity_type: str, entity_cli, conf: Caching):
     return {
-        'accounts': 'acc_cli',
+        'subjects': 'acc_cli',
         'buckets': CachedBuckets,
         'rollouts': 'rollouts_cli',
         'abtest': 'abtest_cli',

@@ -74,14 +74,14 @@ class AbTestExists(Exception):
         )
 
 
-class AccountNotFound(Exception):
-    def __init__(self, acc_id: int):
-        super().__init__(acc_id)
+class SubjectNotFound(Exception):
+    def __init__(self, _id: int):
+        super().__init__(_id)
 
 
-class AccountExists(Exception):
-    def __init__(self, acc_id: int):
-        super().__init__(acc_id)
+class SubjectExists(Exception):
+    def __init__(self, _id: int):
+        super().__init__(_id)
 
 
 class RolloutNotFound(Exception):

@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Dict, Set, Optional, List
 
-from flaggery.entities import Rollout, AbTest, Account
+from flaggery.entities import Rollout, AbTest, Subject
 
 
 class BucketsClient(ABC):
@@ -150,7 +150,7 @@ class AbTestsClient(ABC):
         pass
 
 
-class AccountsClient(ABC):
+class SubjectsClient(ABC):
 
     @classmethod
     @abstractmethod
@@ -158,24 +158,24 @@ class AccountsClient(ABC):
         pass
 
     @abstractmethod
-    def get_account(self, acc_id: int) -> Account:
+    def get_subject(self, _id: int) -> Subject:
         pass
 
     @abstractmethod
-    def upsert_account(self, acc: Account):
+    def upsert_subject(self, sub: Subject):
         pass
 
-    def has_account(self, acc_id: int) -> bool:
-        pass
-
-    @abstractmethod
-    def get_bucket_accounts(self, bucket_id: int) -> List[int]:
+    def has_subject(self, sub_id: int) -> bool:
         pass
 
     @abstractmethod
-    def add_to_group(self, acc_id: int, grp_name: str):
+    def get_bucket_subjects(self, bucket_id: int) -> List[int]:
         pass
 
     @abstractmethod
-    def rm_from_group(self, acc_id: int, grp_name: str):
+    def add_to_group(self, sub_id: int, grp_name: str):
+        pass
+
+    @abstractmethod
+    def rm_from_group(self, sub_id: int, grp_name: str):
         pass

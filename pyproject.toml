@@ -22,9 +22,9 @@ pytest = "^7.2.1"
 jupyter = "^1.0.0"
 psycopg2-binary = "^2.9.5"
 
-[tool.poetry.plugins."flaggery.integrations.accounts"]
-memory = 'flaggery.integrations.memory:InMemoryAccounts'
-sqlalchemy = 'flaggery.integrations.sqlalchemy:SqlAccounts'
+[tool.poetry.plugins."flaggery.integrations.subjects"]
+memory = 'flaggery.integrations.memory:InMemorySubjects'
+sqlalchemy = 'flaggery.integrations.sqlalchemy:SqlSubjects'
 
 [tool.poetry.plugins."flaggery.integrations.buckets"]
 memory = 'flaggery.integrations.memory:InMemoryBuckets'

@@ -3,9 +3,9 @@ from collections import defaultdict
 from datetime import datetime
 from typing import List, Dict, Set, Optional
 
-from flaggery.entities import AbTest, Account, Bucket, Flag, Group, Rollout
-from flaggery.clients import BucketsClient, FlagsClient, GroupsClient, RolloutsClient, AbTestsClient, AccountsClient
-from flaggery.exceptions import AbTestNotFound, AccountNotFound, BucketNotFound, GroupNotFound, RolloutNotFound
+from flaggery.entities import AbTest, Subject, Bucket, Flag, Group, Rollout
+from flaggery.clients import BucketsClient, FlagsClient, GroupsClient, RolloutsClient, AbTestsClient, SubjectsClient
+from flaggery.exceptions import AbTestNotFound, SubjectNotFound, BucketNotFound, GroupNotFound, RolloutNotFound
 from flaggery.utils import keydefaultdict
 
 
@@ -54,35 +54,35 @@ class InMemoryAbTests(AbTestsClient):
             return True
 
 
-class InMemoryAccounts(AccountsClient):
+class InMemorySubjects(SubjectsClient):
 
-    def __init__(self, accounts: List[Account] = None):
+    def __init__(self, accounts: List[Subject] = None):
         self.accounts = {acc.id: acc for acc in accounts or []}
 
     @classmethod
     def from_conf(cls):
         return cls()
 
-    def get_account(self, acc_id: int) -> Account:
-        if acc := self.accounts.get(acc_id):
+    def get_subject(self, _id: int) -> Subject:
+        if acc := self.accounts.get(_id):
             return acc
         else:
-            raise AccountNotFound(acc_id)
+            raise SubjectNotFound(_id)
 
-    def upsert_account(self, acc: Account):
-        self.accounts[acc.id] = acc
+    def upsert_subject(self, sub: Subject):
+        self.accounts[sub.id] = sub
 
-    def has_account(self, acc_id: int) -> bool:
-        return acc_id in self.accounts
+    def has_subject(self, sub_id: int) -> bool:
+        return sub_id in self.accounts
 
-    def get_bucket_accounts(self, bucket_ids: List[int]) -> List[int]:
+    def get_bucket_subjects(self, bucket_ids: List[int]) -> List[int]:
         return [acc.id for acc in self.accounts.values() if acc.bucket_id in bucket_ids]
 
-    def add_to_group(self, acc_id: int, grp_name: str):
-        self.get_account(acc_id).groups.add(grp_name)
+    def add_to_group(self, sub_id: int, grp_name: str):
+        self.get_subject(sub_id).groups.add(grp_name)
 
-    def rm_from_group(self, acc_id: int, grp_name: str):
-        self.get_account(acc_id).groups.discard(grp_name)
+    def rm_from_group(self, sub_id: int, grp_name: str):
+        self.get_subject(sub_id).groups.discard(grp_name)
 
 
 class InMemoryBuckets(BucketsClient):
