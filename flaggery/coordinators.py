@@ -1,16 +1,93 @@
 import math
 import sys
+from abc import ABC, abstractmethod
 from collections import defaultdict
-from typing import List, Set
+from typing import List, Set, Union
 
 from flaggery import utils
-from flaggery.entities import AbTest, Account, Rollout
+from flaggery.caching import get_cache_for
 from flaggery.clients import BucketsClient, FlagsClient, GroupsClient, RolloutsClient, AbTestsClient, AccountsClient
+from flaggery.config import CoordinatorConf, Caching
+from flaggery.entities import AbTest, Account, Rollout
 from flaggery.exceptions import AbTestNotFound, AbTestExists, AccountNotFound, AccountExists, RolloutNotFound, \
-    RolloutExists, GroupExists, GroupNotFound
+    RolloutExists, GroupExists, GroupNotFound, ConfigurationError
+from flaggery.integrations import load_integration
 
 
-class GranularCoordinator:
+class Coordinator(ABC):
+
+    @classmethod
+    @abstractmethod
+    def from_conf(cls, conf: CoordinatorConf):
+        pass
+
+    @abstractmethod
+    def get_acc_flags(self, acc_id: int) -> Set[str]:
+        pass
+
+    @abstractmethod
+    def add_account(self, acc_id: int, weight: int) -> int:
+        pass
+
+    @abstractmethod
+    def update_acc_weight(self, acc_id: int, new_weight: int):
+        pass
+
+    @abstractmethod
+    def add_rollout(self, flag_name: str, proportion: float):
+        pass
+
+    @abstractmethod
+    def update_rollout(self, flag_name: str, proportion: float):
+        pass
+
+    @abstractmethod
+    def increase_buckets(self, n: int = 2) -> List[int]:
+        pass
+
+    @abstractmethod
+    def add_abtest(self, test: AbTest) -> int:
+        pass
+
+    @abstractmethod
+    def add_group(self, grp_name: str):
+        pass
+
+    @abstractmethod
+    def add_to_group(self, acc_id: int, grp_name: str):
+        pass
+
+    @abstractmethod
+    def rm_from_group(self, acc_id: int, grp_name: str):
+        pass
+
+    @abstractmethod
+    def add_override(self, grp_name: str, flag_name: str, enable: bool):
+        pass
+
+    @abstractmethod
+    def rm_override(self, grp_name: str, flag_name: str):
+        pass
+
+    @abstractmethod
+    def get_group_overrides(self, grp_name: str) -> (Set[str], Set[str]):
+        pass
+
+    @staticmethod
+    def maybe_cache(entity_type: str, client, def_cache: Union[Caching, bool], cache_spec: Union[Caching, bool]):
+        if isinstance(cache_spec, Caching):
+            return get_cache_for(entity_type, client, cache_spec)
+        if cache_spec:
+            if isinstance(def_cache, Caching):
+                return get_cache_for(entity_type, client, def_cache)
+            else:
+                raise ConfigurationError(
+                    f"No default cache configured, but integration of entity type '{entity_type}' requires caching"
+                )
+        return client
+
+
+class GranularCoordinator(Coordinator):
 
     def __init__(
         self,
@@ -27,6 +104,26 @@ class GranularCoordinator:
         self.abtest_cli = abtest_cli
         self.flags_cli = flags_cli
         self.groups_cli = groups_cli
+
+    @classmethod
+    def from_conf(cls, conf: CoordinatorConf):
+        def_int = conf.default_integration
+        def_cache = conf.default_caching
+        kwargs = {}
+        for entity_type, arg_name in {
+            'accounts': 'acc_cli',
+            'buckets': 'buckets_cli',
+            'rollouts': 'rollouts_cli',
+            'abtest': 'abtest_cli',
+            'flags': 'flags_cli',
+            'groups': 'groups_cli',
+        }.items():
+            if integration := conf.integrations.get(entity_type, def_int):
+                client = load_integration(entity_type, integration.type, integration.config)
+                kwargs[arg_name] = cls.maybe_cache(entity_type, client, def_cache, integration.caching)
+            else:
+                raise ConfigurationError(f"No integration configured for entities of type '{entity_type}'")
+        return cls(**kwargs)
 
     def get_acc_flags(self, acc_id: int) -> Set[str]:
         try:

@@ -1783,7 +1783,7 @@ files = [
 name = "pyyaml"
 version = "6.0"
 description = "YAML parser and emitter for Python"
-category = "dev"
+category = "main"
 optional = false
 python-versions = ">=3.6"
 files = [
@@ -2343,4 +2343,4 @@ files = [
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "9cabd7cd6b584c4c986ac2830f0ec0a7e6b5b9d54c1a378008e82eee57393c45"
+content-hash = "e01bc27a2d6feefef4b2928dc481d8f0ef71e8016cef9cef95fb354e4bf430ed"

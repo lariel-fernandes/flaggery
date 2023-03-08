@@ -6,6 +6,7 @@ from threading import Thread
 from typing import Dict, Any
 
 from flaggery.clients import BucketsClient
+from flaggery.config import Caching
 from flaggery.exceptions import ConfigurationError
 
 
@@ -81,3 +82,14 @@ class CachedBuckets(BucketsClient):
             method=self.buckets_cli.get_weighed_buckets,
             args=None
         )
+
+
+def get_cache_for(entity_type: str, entity_cli, conf: Caching):
+    return {
+        'accounts': 'acc_cli',
+        'buckets': CachedBuckets,
+        'rollouts': 'rollouts_cli',
+        'abtest': 'abtest_cli',
+        'flags': 'flags_cli',
+        'groups': 'groups_cli',
+    }[entity_type](entity_cli, conf.expiry_sec, conf.cleanup_sec)
