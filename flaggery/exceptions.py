@@ -1,6 +1,22 @@
 from datetime import datetime
 
 
+class ConfigurationError(Exception):
+    pass
+
+
+class FailedToLoadIntegration(Exception):
+
+    @classmethod
+    def none_found(cls, plugin_group: str, plugin_name: str):
+        return cls(f"No plugins found with name '{plugin_name}' in scope '{plugin_group}'")
+
+    @classmethod
+    def multiple_found(cls, plugin_group: str, plugin_name: str):
+        return cls(f"Multiple plugins found with name '{plugin_name}' in scope '{plugin_group}'")
+
+
+
 class GroupExists(Exception):
     def __init__(self, group_name: str):
         super().__init__(group_name)

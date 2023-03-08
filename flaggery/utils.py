@@ -1,13 +1,9 @@
 import math
 import random
 import sys
-import time
 from collections import defaultdict
-from dataclasses import dataclass
-from datetime import datetime, timedelta
 from queue import Queue, LifoQueue
-from threading import Thread
-from typing import Tuple, List, Any
+from typing import Tuple, List
 
 
 def shuffle(_list: list) -> list:
@@ -71,46 +67,3 @@ def partition_by_weight(partition_proportions: List[float], weighed_elements: Li
             assignments[chosen_part].append(element_id)
             curr_weights[chosen_part] += element_weight
     return assignments
-
-
-@dataclass(eq=True, kw_only=True, frozen=True)
-class CachedVal:
-    value: Any
-    expiration: datetime
-
-    @property
-    def expired(self) -> bool:
-        return datetime.now() > self.expiration
-
-
-class CacheTool:
-
-    def __init__(self, expiry_sec: int, cleanup_interval_sec: int):
-        self.expiry_sec = expiry_sec
-        self.cleanup_interval_sec = cleanup_interval_sec
-        self.cache = defaultdict(lambda: dict())
-        self.cleanup_thread = Thread(target=self.cleanup_cycle)
-        self.cleanup_thread.start()
-
-    def cleanup_cycle(self):
-        while True:
-            time.sleep(self.cleanup_interval_sec)
-            self.cleanup()
-
-    def cleanup(self):
-        for cache_space in self.cache.values():
-            expired_keys = [k for k, v in cache_space.items() if v.expired]
-            for key in expired_keys:
-                cache_space.pop(key, None)
-
-    def get_or_compute(self, keyspace: str, method: callable, args):
-        cache = self.cache[keyspace]
-        if (cached := cache.get(args)) and not cached.expired:
-            return cached.value
-        else:
-            retval = method(*args)
-            cache[args] = CachedVal(
-                value=retval,
-                expiration=datetime.now() + timedelta(seconds=self.expiry_sec)
-            )
-            return retval

@@ -1,8 +1,8 @@
 from typing import Dict, Optional
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, text, create_engine
 
-from flaggery.entities.buckets import BucketsClient
+from flaggery.clients import BucketsClient
 from flaggery.exceptions import BucketNotFound, FailedToAddBucket
 from flaggery.integrations.sqlalchemy.db_migrations import upgrade_db
 
@@ -32,6 +32,10 @@ class SqlBuckets(BucketsClient):
     def __init__(self, engine: Engine):
         self.engine = engine
         upgrade_db(self.engine, entity='buckets')
+
+    @classmethod
+    def from_conf(cls, connection_url: str):
+        return cls(create_engine(connection_url))
 
     def add_bucket(self) -> int:
         with self.engine.begin() as conn:

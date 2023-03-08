@@ -4,17 +4,13 @@ from collections import defaultdict
 from typing import List, Set
 
 from flaggery import utils
-from flaggery.entities.abtest import AbTest, AbTestsClient
-from flaggery.entities.accounts import AccountsClient, Account
-from flaggery.entities.buckets import BucketsClient
-from flaggery.entities.flags import FlagsClient
-from flaggery.entities.groups import GroupsClient
-from flaggery.entities.rollouts import RolloutsClient, Rollout
+from flaggery.entities import AbTest, Account, Rollout
+from flaggery.clients import BucketsClient, FlagsClient, GroupsClient, RolloutsClient, AbTestsClient, AccountsClient
 from flaggery.exceptions import AbTestNotFound, AbTestExists, AccountNotFound, AccountExists, RolloutNotFound, \
     RolloutExists, GroupExists, GroupNotFound
 
 
-class Coordinator:
+class GranularCoordinator:
 
     def __init__(
         self,
