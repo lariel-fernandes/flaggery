@@ -56,6 +56,14 @@ class Subject:
     bucket_id: int
     groups: Set[str]
 
+    def with_group(self, grp_name: str):
+        self.groups.add(grp_name)
+        return self
+
+    def without_group(self, grp_name: str):
+        self.groups.discard(grp_name)
+        return self
+
 
 @dataclass(eq=True, kw_only=True)
 class Bucket:

@@ -3,10 +3,11 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import Thread
-from typing import Dict, Any
+from typing import Dict, Any, List
 
-from flaggery.clients import BucketsClient
+from flaggery.clients import BucketsClient, SubjectsClient
 from flaggery.config import Caching
+from flaggery.entities import Subject
 from flaggery.exceptions import ConfigurationError
 
 
@@ -51,6 +52,40 @@ class CacheTool:
                 expiration=datetime.now() + timedelta(seconds=self.expiry_sec)
             )
             return retval
+
+
+class CachedSubjects(SubjectsClient):
+
+    def __init__(self, subs_cli: SubjectsClient, expiry_sec: int, cleanup_sec: int):
+        self.subs_cli = subs_cli
+        self.cache = CacheTool(expiry_sec, cleanup_sec)
+
+    @classmethod
+    def from_conf(cls, **__):
+        raise ConfigurationError(f"{cls.__name__} requires a pre-configured client")
+
+    def get_subject(self, _id: int) -> Subject:
+        return self.cache.get_or_compute(
+            keyspace='get_subject',
+            method=self.subs_cli.get_subject,
+            args=_id
+        )
+
+    def upsert_subject(self, sub: Subject):
+        self.subs_cli.upsert_subject(sub)
+
+    def get_bucket_subjects(self, bucket_id: int) -> List[int]:
+        return self.cache.get_or_compute(
+            keyspace='get_bucket_subjects',
+            method=self.subs_cli.get_bucket_subjects,
+            args=bucket_id
+        )
+
+    def add_to_group(self, sub_id: int, grp_name: str):
+        self.subs_cli.add_to_group(sub_id, grp_name)
+
+    def rm_from_group(self, sub_id: int, grp_name: str):
+        self.subs_cli.rm_from_group(sub_id, grp_name)
 
 
 class CachedBuckets(BucketsClient):
