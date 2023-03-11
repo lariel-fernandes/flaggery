@@ -1,4 +1,5 @@
 import math
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Dict, List
 
@@ -349,6 +350,14 @@ class Flaggery:
         except IntegrityError:
             raise RolloutExists(f"A rollout of feature '{feature_name}' already exists")
 
+    @contextmanager
+    def get_rollout(self, feature_name: str) -> Rollout:
+        with self.Session.begin() as session:
+            if roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first():
+                yield roll
+            else:
+                raise RolloutNotFound(feature_name)
+
     def set_rollout_proportion(self, feature_name: str, proportion: float):
         with self.Session.begin() as session:
             if roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first():
@@ -380,7 +389,7 @@ class Flaggery:
                         [roll.buckets.remove(b) for b in null_bucks_in[:abs(diff_null_bucks)]]
             else:
                 if session.query(Feature).filter(Feature.name == feature_name).first():
-                    raise RolloutNotFound(f"No rollout found for feature '{feature_name}'")
+                    raise RolloutNotFound(feature_name)
                 else:
                     raise FeatureNotFound(feature_name)
 

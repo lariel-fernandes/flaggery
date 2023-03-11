@@ -101,7 +101,9 @@ class RolloutExists(Exception):
 
 
 class RolloutNotFound(Exception):
-    pass
+
+    def __init__(self, feature_name: str):
+        super().__init__(f"No rollout found for feature '{feature_name}'")
 
 
 class InvalidRolloutProportion(Exception):

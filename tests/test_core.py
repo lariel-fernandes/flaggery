@@ -146,3 +146,18 @@ def test_set_rollout_proportion(flaggery):
     with flaggery.Session.begin() as session:
         roll = session.query(Rollout).filter(Rollout.id == 1).first()
         assert len(roll.buckets) == 0
+
+
+def test_get_rollout(flaggery):
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("A", "foobar")
+    flaggery.add_rollout("A", "foobar")
+
+    with flaggery.get_rollout("foobar") as roll:
+        assert roll.variant.name == "A"
+        assert roll.feature.name == "foobar"
+        assert roll.proportion == 0.0
+
+    with pytest.raises(exceptions.RolloutNotFound):
+        with flaggery.get_rollout("currywurst"):
+            pass
