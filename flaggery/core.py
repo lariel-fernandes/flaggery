@@ -1,6 +1,6 @@
 import math
 from contextlib import contextmanager
-from typing import List
+from typing import List, Dict
 
 from sqlalchemy import Engine
 from sqlalchemy import func
@@ -16,6 +16,13 @@ class Flaggery:
     def __init__(self, engine: Engine):
         self.engine = engine
         self.Session = sessionmaker(engine)
+
+    def get_subject_variants(self, sub_id: int) -> Dict[str, str]:
+        with self.Session.begin() as session:
+            if sub := session.query(Subject).filter(Subject.id == sub_id):
+                return {feat.name: var.name for feat, var in sub.variant_map.items()}
+            else:
+                raise exc.SubjectNotFound(sub_id)
 
     def add_subject(self, sub_id: int, weight: int) -> int:
         try:

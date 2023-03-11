@@ -54,41 +54,6 @@ AbTestGroupOverrides = Table(
 )
 
 
-class Subject(Base):
-    __tablename__ = 'subjects'
-    id = Column(Integer, primary_key=True, unique=True)
-    weight = Column(Integer, nullable=False, default=1)
-    bucket_id = Column(Integer, ForeignKey('buckets.id'), nullable=False)
-    bucket = relationship("Bucket", back_populates="subjects")
-    groups = relationship("Group", secondary=SubjectGroup, back_populates='subjects')
-
-    @validates("weight")
-    def validate_weight(self, key, value):
-        if value < 1:
-            raise ValidationError("Weight must be at least 1")
-        return value
-
-
-class Bucket(Base):
-    __tablename__ = 'buckets'
-    id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
-    rollouts = relationship("Rollout", secondary=BucketRollout, back_populates='buckets')
-    abgroups = relationship("AbTestGroup", secondary=BucketTest, back_populates='buckets')
-    subjects = relationship("Subject", back_populates="bucket")
-
-    @hybrid_property
-    def weight(self) -> int:
-        return sum([s.weight for s in self.subjects])
-
-    @weight.inplace.expression
-    def _weight_expr(self):
-        return select(func.sum(Subject.weight).filter(Subject.bucket_id == Bucket.id)).scalar_subquery()
-
-    @property
-    def flag_map(self):
-        pass
-
-
 class Feature(Base):
     __tablename__ = 'features'
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
@@ -136,6 +101,51 @@ class Variant(Base):
                 "into a disabling variant"
             )
         return value
+
+
+class Subject(Base):
+    __tablename__ = 'subjects'
+    id = Column(Integer, primary_key=True, unique=True)
+    weight = Column(Integer, nullable=False, default=1)
+    bucket_id = Column(Integer, ForeignKey('buckets.id'), nullable=False)
+    bucket = relationship("Bucket", back_populates="subjects")
+    groups = relationship("Group", secondary=SubjectGroup, back_populates='subjects')
+
+    @validates("weight")
+    def validate_weight(self, key, value):
+        if value < 1:
+            raise ValidationError("Weight must be at least 1")
+        return value
+
+    @property
+    def variant_map(self) -> Dict[Feature, Variant]:
+        d = self.bucket.variant_map().copy()
+        for grp in self.groups:
+            d.update(grp.variant_map)
+        return d
+
+
+class Bucket(Base):
+    __tablename__ = 'buckets'
+    id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
+    rollouts = relationship("Rollout", secondary=BucketRollout, back_populates='buckets')
+    abgroups = relationship("AbTestGroup", secondary=BucketTest, back_populates='buckets')
+    subjects = relationship("Subject", back_populates="bucket")
+
+    @hybrid_property
+    def weight(self) -> int:
+        return sum([s.weight for s in self.subjects])
+
+    @weight.inplace.expression
+    def _weight_expr(self):
+        return select(func.sum(Subject.weight).filter(Subject.bucket_id == Bucket.id)).scalar_subquery()
+
+    @property
+    def variant_map(self) -> Dict[Feature, Variant]:
+        d = {roll.feature: roll.variant for roll in self.rollouts}
+        for grp in self.abgroups:
+            d.update(grp.variant_map)
+        return d
 
 
 class Rollout(Base):
@@ -197,6 +207,10 @@ class AbTestGroup(Base):
         UniqueConstraint('test_id', 'name', name='_group_name_in_test_unique'),
         UniqueConstraint('id', 'test_id', name='_test_group_unique_ids'),
     )
+
+    @property
+    def variant_map(self) -> Dict[Feature, Variant]:
+        return {v.feature: v for v in self.variants}
 
 
 class AbTest(Base):
