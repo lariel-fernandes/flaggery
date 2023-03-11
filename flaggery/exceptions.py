@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import Enum
 
 
 class ConfigurationError(Exception):
@@ -16,10 +17,8 @@ class FailedToLoadIntegration(Exception):
         return cls(f"Multiple plugins found with name '{plugin_name}' in scope '{plugin_group}'")
 
 
-
 class GroupExists(Exception):
-    def __init__(self, group_name: str):
-        super().__init__(group_name)
+    pass
 
 
 class GroupNotFound(Exception):
@@ -32,8 +31,7 @@ class FailedToAddBucket(Exception):
 
 
 class BucketNotFound(Exception):
-    def __init__(self, bucket_id: int):
-        super().__init__(bucket_id)
+    pass
 
 
 class AbTestNotFound(Exception):
@@ -75,30 +73,64 @@ class AbTestExists(Exception):
 
 
 class SubjectNotFound(Exception):
-    def __init__(self, _id: int):
-        super().__init__(_id)
+    pass
 
 
 class SubjectExists(Exception):
-    def __init__(self, _id: int):
-        super().__init__(_id)
+    pass
 
 
-class RolloutNotFound(Exception):
-    def __init__(self, flag_name: str):
-        super().__init__(f"No rollout for flag {flag_name}")
+class FeatureExists(Exception):
+    pass
+
+
+class FeatureNotFound(Exception):
+    pass
+
+
+class VariantExists(Exception):
+    pass
+
+
+class VariantNotFound(Exception):
+    pass
 
 
 class RolloutExists(Exception):
+    pass
+
+
+class RolloutNotFound(Exception):
+    pass
+
+
+class InvalidRolloutProportion(Exception):
+
+    class Reason(Enum):
+        RANGE = 1
+        EQUAL = 1
+        PRECISION = 3
+
+    def __init__(self, message: str, reason: Reason):
+        self.reason = reason
+        super().__init__(message)
 
     @classmethod
-    def for_requested_abtest(cls, flag_name: str, proportion: float):
-        return cls(
-            f"Cannot create ab-test on flag '{flag_name}', already rolled-out at {round(proportion * 100)}%"
-        )
+    def range(cls, proportion: float):
+        return cls(f"Rollout proportion must be between 0 and 1. Got {proportion}", cls.Reason.RANGE)
 
     @classmethod
-    def for_requested_rollout(cls, flag_name: str, proportion: float):
-        return cls(
-            f"Cannot create new rollout on flag '{flag_name}', already rolled-out at {round(proportion * 100)}%"
-        )
+    def equal(cls, proportion: float, feat_name: str):
+        return cls(f"Rollout of feature '{feat_name}' is already at {proportion * 100}%", cls.Reason.EQUAL)
+
+    @classmethod
+    def precision(cls, proportion: float):
+        return cls(f"Rollout proportion must be a multiple of 5%. Got {proportion}", cls.Reason.PRECISION)
+
+
+class NoBuckets(Exception):
+    pass
+
+
+class ValidationError(Exception):
+    pass

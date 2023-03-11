@@ -243,7 +243,6 @@ class GranularCoordinator(Coordinator):
 
     def increase_buckets(self, n: int = 2) -> List[int]:
         assert n % 2 == 0, "Buckets must be increased in even amounts"
-
         b_ids = [self.buckets_cli.add_bucket() for _ in range(n)]
         activated, deactivated = defaultdict(lambda: set()), defaultdict(lambda: set())
         for rollout in self.rollouts_cli.get_rollouts():
