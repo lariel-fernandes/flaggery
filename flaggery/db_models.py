@@ -1,15 +1,15 @@
 from datetime import datetime
 from typing import Dict
 
-from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean, text
+from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean, text, event
 from sqlalchemy import ForeignKey, Table
 from sqlalchemy import select, func
 from sqlalchemy.ext.hybrid import hybrid_property, hybrid_method
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, Session
 from sqlalchemy.orm import validates, relationship
 from sqlalchemy.sql.expression import and_
 from sqlalchemy.sql.sqltypes import DateTime
-
+from flaggery import utils
 from flaggery.exceptions import ValidationError, InvalidRolloutProportion
 
 Base = declarative_base()
@@ -54,19 +54,12 @@ AbTestGroupOverrides = Table(
 )
 
 
-class Feature(Base):
-    __tablename__ = 'features'
-    id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
-    name = Column(String, unique=True, nullable=False)
-    variants = relationship("Variant", back_populates="feature")
-
-
 class Variant(Base):
     __tablename__ = 'variants'
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, nullable=False)
     feature_id = Column(Integer, ForeignKey('features.id'), nullable=False)
-    feature = relationship("Feature", back_populates="variants")
+    feature = relationship("Feature", back_populates="variants", foreign_keys=[feature_id])#, remote_side=[Feature.id])
     disable = Column(Boolean, default=False, nullable=False)
     test_groups = relationship("AbTestGroup", uselist=True, secondary=AbTestGroupOverrides, viewonly=True)
     __table_args__ = (
@@ -76,11 +69,12 @@ class Variant(Base):
 
     @validates("name")
     def validate_name(self, _, value):
-        if self.disable:
-            assert value == '__DISABLE__'
+        if self.disable and value != '__DISABLE__':
+            raise ValidationError("Disabling variant must be named '__DISABLE__'")
+        elif not self.disable and value == '__DISABLE__':
+            raise ValidationError(f"Variant name is reserved: {value}")
         else:
-            assert value != '__DISABLE__', f"Variant name is reserved: {value}"
-        return value
+            return value
 
     @validates('feature_id')
     def validate_feature_id(self, key, value):
@@ -92,15 +86,26 @@ class Variant(Base):
     def validate_disable(self, key, value):
         if self.disable and not value:
             raise ValidationError(
-                f"Cannot turn disabling variant of feature '{self.feature.name}' "
-                "into a non-disabling variant"
+                f"Cannot turn disabling variant of feature '{self.feature.name}' into a common variant"
             )
-        if not self.disable and value:
+        if self.disable is not None and not self.disable and value:
             raise ValidationError(
                 f"Cannot turn non-disabling variant '{self.name}' of feature '{self.feature.name}' "
                 "into a disabling variant"
             )
         return value
+
+
+class Feature(Base):
+    __tablename__ = 'features'
+    id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
+    name = Column(String, unique=True, nullable=False)
+    default_variant_id = Column(Integer, ForeignKey('variants.id'), nullable=True)
+    default_variant = relationship("Variant", foreign_keys=[default_variant_id], post_update=True)
+    variants = relationship("Variant", back_populates="feature", foreign_keys=[Variant.feature_id])
+    __table_args__ = (
+        ForeignKeyConstraint(['id', 'default_variant_id'], ['variants.feature_id', 'variants.id']),
+    )
 
 
 class Subject(Base):
@@ -119,10 +124,10 @@ class Subject(Base):
 
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
-        d = self.bucket.variant_map().copy()
-        for grp in self.groups:
-            d.update(grp.variant_map)
-        return d
+        return utils.append_dicts(
+            self.bucket.variant_map(),
+            *[grp.variant_map for grp in self.groups]
+        )
 
 
 class Bucket(Base):
@@ -193,6 +198,12 @@ class Group(Base):
     def variant_map(self) -> Dict[Feature, Variant]:
         return {variant.feature: variant for variant in self.variants}
 
+    def add_override(self, var: Variant):
+        self.variants = [v for v in self.variants if v.feature != var.feature] + [var]
+
+    def rm_variant(self, feat: Feature):
+        self.variants = [v for v in self.variants if v.feature != feat]
+
 
 class AbTestGroup(Base):
     __tablename__ = 'abtest_groups'
@@ -247,29 +258,3 @@ class AbTest(Base):
     def _overlaps_expr(cls, other):
         expr = text("start <= :end AND :start <= end FROM abtests").params(start=other.start, end=other.end)
         return select(expr).scalar_subquery()
-
-
-# @event.listens_for(Session, 'before_commit', named='prevent_parallel_tests_of_same_feature')
-# def prevent_parallel_tests_of_same_feature(session):
-#     for instance in session.new.union(session.dirty):
-#         if instance.__tablename__ != 'abtest_groups':
-#             continue
-#         group = instance
-#         for variant in group.variants:
-#             print(f"group {group.name} of test {group.test_id}, var {variant.name} of feat {variant.feature_id}")
-#             other_groups = session.query(AbTestGroupOverrides) \
-#                 .filter(AbTestGroupOverrides.columns.variant_id == variant.id) \
-#                 .all()
-#             for other_group in other_groups:
-#                 print(f"\tother group {other_group.id} of test {group.test_id}")
-#                 if group.test_id == other_group.test_id:
-#                     print("\t\tsame test")
-#                     continue
-#                 print("\t\tnot the same")
-#                 other_test = session.query(AbTest).filter(AbTest.id == other_group.test_id).first()
-#                 #feature = session.query(Feature).filter(Feature.id == variant.feature_id).first()
-#                 if group.test.overlaps(other_group.test):
-#                     raise ValidationError(
-#                         f"Feature '{variant.feature_id}' is already used in group '{other_group.name}' "
-#                         f"of AB-test '{other_test.name}' with some overlap of dates"
-#                     )

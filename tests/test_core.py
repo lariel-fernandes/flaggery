@@ -2,6 +2,7 @@ import pytest
 
 from flaggery import exceptions
 from flaggery.core import Rollout
+from flaggery.db_models import Feature
 
 
 def test_increase_buckets(flaggery):
@@ -11,7 +12,16 @@ def test_increase_buckets(flaggery):
 
     with pytest.raises(exceptions.ValidationError):
         flaggery.increase_buckets(3)
-    # TODO: verify that rollouts are affected
+
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("A", "foobar")
+    flaggery.add_rollout("A", "foobar")
+    flaggery.set_rollout_proportion("foobar", 0.4)
+
+    new_ids = flaggery.increase_buckets(10)
+    with flaggery.get_rollout("foobar") as roll:
+        new_bucks_in = [b for b in roll.buckets if b.id in new_ids]
+        assert len(new_bucks_in) == 10 * 0.4
 
 
 def test_add_subject(flaggery):
@@ -51,20 +61,61 @@ def test_add_variant(flaggery):
         flaggery.add_variant("A", "foobar")
 
     flaggery.add_feature("foobar")
-    flaggery.add_variant("A", "foobar")
+    flaggery.add_variant("A", "foobar", make_default=True)
     flaggery.add_variant("B", "foobar")
+
+    with flaggery.Session.begin() as session:
+        feat = session.query(Feature).first()
+        assert feat.default_variant.name == "A"
 
     with pytest.raises(exceptions.VariantExists):
         flaggery.add_variant("A", "foobar")
 
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_variant("__DISABLE__", "foobar")
 
-def test_list_feature_variants(flaggery):
+
+def test_add_disabling_variant(flaggery):
     with pytest.raises(exceptions.FeatureNotFound):
-        flaggery.list_feature_variants("foobar")
+        flaggery.add_disabling_variant("foobar")
+
+    flaggery.add_feature("foobar")
+    flaggery.add_disabling_variant("foobar", make_default=True)
+
+    with flaggery.Session.begin() as session:
+        feat = session.query(Feature).first()
+        assert feat.default_variant.name == "__DISABLE__"
+
+
+def test_get_feature(flaggery):
+    with pytest.raises(exceptions.FeatureNotFound):
+        with flaggery.get_feature("foobar"):
+            pass
+
     flaggery.add_feature("foobar")
     flaggery.add_variant("A", "foobar")
+    flaggery.add_variant("B", "foobar", make_default=True)
+
+    with flaggery.get_feature("foobar") as feat:
+        assert set([v.name for v in feat.variants]) == {"A", "B"}
+        assert feat.default_variant.name == "B"
+
+
+def test_set_default_variant(flaggery):
+    with pytest.raises(exceptions.FeatureNotFound):
+        flaggery.set_default_feature_variant("foobar", "B")
+
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("A", "foobar", make_default=True)
+
+    with pytest.raises(exceptions.InvalidDefaultVariant):
+        flaggery.set_default_feature_variant("foobar", "B")
+
     flaggery.add_variant("B", "foobar")
-    assert set(flaggery.list_feature_variants("foobar")) == {"A", "B"}
+    flaggery.set_default_feature_variant("foobar", "B")
+
+    with flaggery.get_feature("foobar") as feat:
+        assert feat.default_variant.name == "B"
 
 
 def test_list_features(flaggery):
@@ -161,3 +212,79 @@ def test_get_rollout(flaggery):
     with pytest.raises(exceptions.RolloutNotFound):
         with flaggery.get_rollout("currywurst"):
             pass
+
+
+def test_add_group(flaggery):
+    flaggery.add_group("friends")
+
+    with pytest.raises(exceptions.GroupExists):
+        flaggery.add_group("friends")
+
+
+def test_add_subject_to_group(flaggery):
+    with pytest.raises(exceptions.GroupNotFound):
+        flaggery.add_subject_to_group(42, "friends")
+
+    flaggery.add_group("friends")
+
+    with pytest.raises(exceptions.SubjectNotFound):
+        flaggery.add_subject_to_group(42, "friends")
+
+    flaggery.increase_buckets(2)
+    flaggery.add_subject(42, 2)
+    flaggery.add_subject(13, 1)
+
+    flaggery.add_subject_to_group(42, "friends")
+    flaggery.add_subject_to_group(13, "friends")
+
+    with pytest.raises(exceptions.SubjectAlreadyInGroup):
+        flaggery.add_subject_to_group(42, "friends")
+
+    flaggery.add_group("family")
+    flaggery.add_subject_to_group(42, "family")
+
+    with flaggery.get_subject(42) as sub:
+        assert set([grp.name for grp in sub.groups]) == {"friends", "family"}
+
+    with flaggery.get_group("friends") as grp:
+        assert set([sub.id for sub in grp.subjects]) == {42, 13}
+
+
+def test_add_group_override(flaggery):
+    with pytest.raises(exceptions.GroupNotFound):
+        flaggery.add_group_override("friends", "foobar", "A")
+
+    flaggery.add_group("friends")
+
+    with pytest.raises(exceptions.FeatureNotFound):
+        flaggery.add_group_override("friends", "foobar", "A")
+
+    flaggery.add_feature("foobar")
+
+    with pytest.raises(exceptions.VariantNotFound):
+        flaggery.add_group_override("friends", "foobar", "A")
+
+    flaggery.add_variant("A", "foobar")
+    flaggery.add_group_override("friends", "foobar", "A")
+
+    with flaggery.get_group("friends") as grp:
+        assert {v.feature.name: v.name for v in grp.variants} == {'foobar': 'A'}
+
+
+def test_rm_group(flaggery):
+    with pytest.raises(exceptions.GroupNotFound):
+        flaggery.rm_group("friends")
+
+    flaggery.add_group("friends")
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("A", "foobar")
+    flaggery.add_group_override("friends", "foobar", "A")
+
+    flaggery.increase_buckets(2)
+    flaggery.add_subject(42, 2)
+    flaggery.add_subject_to_group(42, "friends")
+
+    flaggery.rm_group("friends")
+
+    with flaggery.get_subject(42) as sub:
+        assert sub.groups == []

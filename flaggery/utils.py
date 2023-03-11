@@ -12,6 +12,13 @@ from alembic.config import Config
 from sqlalchemy import Engine
 
 
+def append_dicts(*dicts: dict):
+    final = {}
+    for d in dicts:
+        final.update(d)
+    return final
+
+
 def shuffle(_list: list) -> list:
     random.shuffle(_list)
     return _list

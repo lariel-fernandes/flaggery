@@ -21,6 +21,7 @@ gunicorn = "^20.1.0"
 pytest = "^7.2.1"
 jupyter = "^1.0.0"
 psycopg2-binary = "^2.9.5"
+pysqlite3-binary = "^0.5.0"
 
 [tool.poetry.plugins."flaggery.integrations.subjects"]
 memory = 'flaggery.integrations.memory:InMemorySubjects'

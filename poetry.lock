@@ -1722,6 +1722,22 @@ files = [
 ]
 
 [[package]]
+name = "pysqlite3-binary"
+version = "0.5.0"
+description = "DB-API 2.0 interface for Sqlite 3.x"
+category = "dev"
+optional = false
+python-versions = "*"
+files = [
+    {file = "pysqlite3_binary-0.5.0-cp310-cp310-manylinux_2_24_x86_64.whl", hash = "sha256:d1e72b817c55d64c1614fcc4404599ca5033ad29a7be9c63b302545bae1c067c"},
+    {file = "pysqlite3_binary-0.5.0-cp311-cp311-manylinux_2_24_x86_64.whl", hash = "sha256:99b436a36815166b1f825d513cba4bd15fc909fdb35b32ac2694ab5255b52aea"},
+    {file = "pysqlite3_binary-0.5.0-cp36-cp36m-manylinux_2_24_x86_64.whl", hash = "sha256:d9acda79c25e6594d002db484c357685f1bf81619c665d394c8942ff737f9e57"},
+    {file = "pysqlite3_binary-0.5.0-cp37-cp37m-manylinux_2_24_x86_64.whl", hash = "sha256:fc9a1e6cf1226c4e47a987d722e227c4503dcc33b49a9873bb24bf8f11e673c8"},
+    {file = "pysqlite3_binary-0.5.0-cp38-cp38-manylinux_2_24_x86_64.whl", hash = "sha256:cf371dffde31275644b6f02e6c10345a9fac36941835dcbf6190cb2cef6ab470"},
+    {file = "pysqlite3_binary-0.5.0-cp39-cp39-manylinux_2_24_x86_64.whl", hash = "sha256:c2a3f4b57918139f61bdf602e497e3eeedeaef462fb1ae8bee9b905eb8e791df"},
+]
+
+[[package]]
 name = "pytest"
 version = "7.2.1"
 description = "pytest: simple powerful testing with Python"
@@ -2412,4 +2428,4 @@ files = [
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "61359fc3fc3c7f5a238568c94c99e8bc5bf0399f96f9a2e23c939259b376d116"
+content-hash = "682dd0820f0483be4d2eb0ce0bfbcda265186265b304f2f6e18fec6e8785f10e"

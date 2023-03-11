@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from sqlalchemy import create_engine, Engine
 
@@ -7,10 +9,17 @@ from flaggery.db_models import Base
 
 @pytest.fixture(scope="function")
 def engine() -> Engine:
-    return create_engine(u'sqlite:///:memory:', echo=False)
+    url = os.environ.get('FLAGGERY_TEST_DB_URL', 'sqlite:///:memory:')
+    return create_engine(url)
 
 
 @pytest.fixture(scope="function")
-def flaggery(engine) -> Flaggery:
+def tmp_db(engine: Engine):
     Base.metadata.create_all(engine)
-    return Flaggery(engine)
+    yield None
+    pass
+
+
+@pytest.fixture(scope="function")
+def flaggery(engine, tmp_db) -> Flaggery:
+    yield Flaggery(engine)

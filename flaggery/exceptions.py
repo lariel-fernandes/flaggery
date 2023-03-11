@@ -22,8 +22,7 @@ class GroupExists(Exception):
 
 
 class GroupNotFound(Exception):
-    def __init__(self, group_name: str):
-        super().__init__(f"No account group named '{group_name}'")
+    pass
 
 
 class FailedToAddBucket(Exception):
@@ -72,6 +71,11 @@ class AbTestExists(Exception):
         )
 
 
+class SubjectAlreadyInGroup(Exception):
+    def __init__(self, sub_id: int, group_name: str):
+        super().__init__(f"Subject with id {sub_id} is already in group '{group_name}'")
+
+
 class SubjectNotFound(Exception):
     pass
 
@@ -93,7 +97,8 @@ class VariantExists(Exception):
 
 
 class VariantNotFound(Exception):
-    pass
+    def __init__(self, variant_name: str, feature_name: str):
+        super().__init__(f"No variant named '{variant_name}' for feature '{feature_name}'")
 
 
 class RolloutExists(Exception):
@@ -104,6 +109,12 @@ class RolloutNotFound(Exception):
 
     def __init__(self, feature_name: str):
         super().__init__(f"No rollout found for feature '{feature_name}'")
+
+
+class InvalidDefaultVariant(Exception):
+
+    def __init__(self, feature_name: str, variant_name: str):
+        super().__init__(f"Feature '{feature_name}' does not have a variant named '{variant_name}'")
 
 
 class InvalidRolloutProportion(Exception):
