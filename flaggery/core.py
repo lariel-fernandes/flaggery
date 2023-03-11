@@ -1,15 +1,17 @@
 import math
+from collections import defaultdict
 from contextlib import contextmanager
-from typing import List, Dict
+from datetime import datetime
+from typing import List, Dict, Optional
 
 from sqlalchemy import Engine
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, Session
 
-from flaggery.db_models import Bucket, Subject, Rollout, Feature, Variant, Group
 from flaggery import exceptions as exc
 from flaggery import utils
+from flaggery.db_models import Bucket, Subject, Rollout, Feature, Variant, Group, AbTestGroup, AbTest
 
 
 class Flaggery:
@@ -18,16 +20,85 @@ class Flaggery:
         self.engine = engine
         self.Session = sessionmaker(engine)
 
+    @contextmanager
+    def _get_or_create_session(self, session: Optional[Session]) -> Session:
+        if session:
+            yield session
+        else:
+            with self.Session.begin() as session:
+                yield session
+
+    @contextmanager
+    def get_subject(self, sub_id: int, session: Optional[Session] = None) -> Subject:
+        with self._get_or_create_session(session) as s:
+            if sub := s.query(Subject).filter(Subject.id == sub_id).first():
+                yield sub
+            else:
+                raise exc.SubjectNotFound(sub_id)
+
+    @contextmanager
+    def get_group(self, group_name: str, session: Optional[Session] = None) -> Group:
+        with self._get_or_create_session(session) as s:
+            if grp := s.query(Group).filter(Group.name == group_name).first():
+                yield grp
+            else:
+                raise exc.GroupNotFound(group_name)
+
+    @contextmanager
+    def get_bucket(self, buck_id: int, session: Optional[Session] = None) -> Bucket:
+        with self._get_or_create_session(session) as s:
+            if buck := s.query(Bucket).filter(Bucket.id == buck_id).first():
+                yield buck
+            else:
+                raise exc.BucketNotFound(buck_id)
+
+    @contextmanager
+    def get_feature(self, feature_name: str, session: Optional[Session] = None) -> Feature:
+        with self._get_or_create_session(session) as s:
+            if feat := s.query(Feature).filter(Feature.name == feature_name).first():
+                yield feat
+            else:
+                raise exc.FeatureNotFound(feature_name)
+
+    @contextmanager
+    def get_variant(self, variant_name: str, feature_name: str, session: Optional[Session] = None) -> Variant:
+        with self._get_or_create_session(session) as s:
+            if var := s.query(Variant) \
+                    .filter(Variant.name == variant_name) \
+                    .filter(Variant.feature.has(name=feature_name)) \
+                    .first():
+                yield var
+            elif s.query(Feature).filter(Feature.name == feature_name).first():
+                raise exc.VariantNotFound(variant_name, feature_name)
+            else:
+                raise exc.FeatureNotFound(feature_name)
+
+    @contextmanager
+    def get_rollout(self, feature_name: str, session: Optional[Session] = None) -> Rollout:
+        with self._get_or_create_session(session) as s:
+            if roll := s.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first():
+                yield roll
+            elif s.query(Feature).filter(Feature.name == feature_name).first():
+                raise exc.RolloutNotFound(feature_name)
+            else:
+                raise exc.FeatureNotFound(feature_name)
+
+    @contextmanager
+    def get_abtest(self, test_name: str, session: Optional[Session] = None) -> Feature:
+        with self._get_or_create_session(session) as s:
+            if feat := s.query(AbTest).filter(AbTest.name == test_name).first():
+                yield feat
+            else:
+                raise exc.AbTestNotFound(test_name)
+
     def get_subject_variants(self, sub_id: int) -> Dict[str, str]:
         with self.Session.begin() as session:
-            if sub := session.query(Subject).filter(Subject.id == sub_id):
+            with self.get_subject(sub_id, session) as sub:
                 defaults = session.query(Feature).filter(Feature.default_variant_id).all()
                 return utils.append_dicts(
                     {feat.name: feat.default_variant.name for feat in defaults},
                     {feat.name: var.name for feat, var in sub.variant_map.items()}
                 )
-            else:
-                raise exc.SubjectNotFound(sub_id)
 
     def add_subject(self, sub_id: int, weight: int) -> int:
         try:
@@ -41,21 +112,6 @@ class Flaggery:
                     raise exc.NoBuckets("Please increase buckets before adding new subjects")
         except IntegrityError:
             raise exc.SubjectExists(sub_id)
-
-    @contextmanager
-    def get_subject(self, sub_id: int) -> Subject:
-        with self.Session.begin() as session:
-            if sub := session.query(Subject).filter(Subject.id == sub_id).first():
-                yield sub
-            else:
-                raise exc.SubjectNotFound(sub_id)
-
-    def get_bucket_weight(self, buk_id: int) -> int:
-        with self.Session.begin() as session:
-            if buk := session.query(Bucket).filter(Bucket.id == buk_id).first():
-                return buk.weight
-            else:
-                raise exc.BucketNotFound(buk_id)
 
     def increase_buckets(self, amount: int = 2) -> List[int]:
         if amount % 2 != 0:
@@ -83,71 +139,36 @@ class Flaggery:
     def add_variant(self, variant_name: str, feature_name: str, make_default: bool = False, disable: bool = False):
         try:
             with self.Session.begin() as session:
-                if feat := session.query(Feature).filter(Feature.name == feature_name).first():
+                with self.get_feature(feature_name, session) as feat:
                     var = Variant(disable=disable, name=variant_name, feature_id=feat.id)
                     session.add(var)
                     if make_default:
                         feat.default_variant = var
-                else:
-                    raise exc.FeatureNotFound(feature_name)
         except IntegrityError:
             raise exc.VariantExists(f"Feature '{feature_name}' already has a variant named '{variant_name}'")
-
-    @contextmanager
-    def get_feature(self, feature_name: str) -> Feature:
-        with self.Session.begin() as session:
-            if feat := session.query(Feature).filter(Feature.name == feature_name).first():
-                yield feat
-            else:
-                raise exc.FeatureNotFound(feature_name)
 
     def list_features(self) -> List[str]:
         with self.Session.begin() as session:
             return [f.name for f in session.query(Feature).all()]
 
     def set_default_feature_variant(self, feature_name: str, variant_name: str):
-        try:
-            with self.Session.begin() as session:
-                if feat := session.query(Feature).filter(Feature.name == feature_name).first():
-                    for var in feat.variants:
-                        if var.name == variant_name:
-                            feat.default_variant = var
-                            break
-                    else:
-                        raise exc.InvalidDefaultVariant(feature_name, variant_name)
-                else:
-                    raise exc.FeatureNotFound(feature_name)
-        except IntegrityError:
-            raise exc.VariantExists(f"Feature '{feature_name}' already has a variant named '{variant_name}'")
+        with self.Session.begin() as session:
+            with self.get_feature(feature_name, session) as feat:
+                with self.get_variant(variant_name, feature_name, session) as var:
+                    feat.default_variant = var
 
     def add_rollout(self, variant_name: str, feature_name: str):
         try:
             with self.Session.begin() as session:
-                if var := session.query(Variant) \
-                        .filter(Variant.name == variant_name) \
-                        .filter(Variant.feature.has(name=feature_name)) \
-                        .first():
+                with self.get_variant(variant_name, feature_name, session) as var:
                     roll = Rollout(variant_id=var.id, feature_id=var.feature_id)
                     session.add(roll)
-                else:
-                    if session.query(Feature).filter(Feature.name == feature_name).first():
-                        raise exc.VariantNotFound(variant_name, feature_name)
-                    else:
-                        raise exc.FeatureNotFound(feature_name)
         except IntegrityError:
             raise exc.RolloutExists(f"A rollout of feature '{feature_name}' already exists")
 
-    @contextmanager
-    def get_rollout(self, feature_name: str) -> Rollout:
-        with self.Session.begin() as session:
-            if roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first():
-                yield roll
-            else:
-                raise exc.RolloutNotFound(feature_name)
-
     def set_rollout_proportion(self, feature_name: str, proportion: float):
         with self.Session.begin() as session:
-            if roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first():
+            with self.get_rollout(feature_name, session) as roll:
                 prev = roll.proportion
                 roll.proportion = proportion
                 bucks = session.query(Bucket).all()
@@ -174,11 +195,6 @@ class Flaggery:
                         roll.buckets += null_bucks_out[:diff_null_bucks]
                     if diff_null_bucks < 0:
                         [roll.buckets.remove(b) for b in null_bucks_in[:abs(diff_null_bucks)]]
-            else:
-                if session.query(Feature).filter(Feature.name == feature_name).first():
-                    raise exc.RolloutNotFound(feature_name)
-                else:
-                    raise exc.FeatureNotFound(feature_name)
 
     def add_group(self, group_name: str):
         try:
@@ -188,52 +204,77 @@ class Flaggery:
         except IntegrityError:
             raise exc.GroupExists(group_name)
 
-    @contextmanager
-    def get_group(self, group_name: str) -> Group:
-        with self.Session.begin() as session:
-            if grp := session.query(Group).filter(Group.name == group_name).first():
-                yield grp
-            else:
-                raise exc.GroupNotFound(group_name)
-
     def add_subject_to_group(self, sub_id: int, group_name: str):
         with self.Session.begin() as session:
-            if grp := session.query(Group).filter(Group.name == group_name).first():
-                if sub := session.query(Subject).filter(Subject.id == sub_id).first():
+            with self.get_group(group_name, session) as grp:
+                with self.get_subject(sub_id, session) as sub:
                     if sub in grp.subjects:
                         raise exc.SubjectAlreadyInGroup(sub_id, group_name)
                     else:
                         grp.subjects.append(sub)
-                else:
-                    raise exc.SubjectNotFound(sub_id)
-            else:
-                raise exc.GroupNotFound(group_name)
 
     def add_group_override(self, group_name: str, feature_name: str, variant_name: str):
         with self.Session.begin() as session:
-            if grp := session.query(Group).filter(Group.name == group_name).first():
-                if var := session.query(Variant) \
-                        .filter(Variant.name == variant_name) \
-                        .filter(Variant.feature.has(name=feature_name)) \
-                        .first():
+            with self.get_group(group_name, session) as grp:
+                with self.get_variant(variant_name, feature_name, session) as var:
                     grp.add_override(var)
-                else:
-                    if session.query(Feature).filter(Feature.name == feature_name).first():
-                        raise exc.VariantNotFound(variant_name, feature_name)
-                    else:
-                        raise exc.FeatureNotFound(feature_name)
-            else:
-                raise exc.GroupNotFound(group_name)
 
     def rm_group(self, group_name: str):
         with self.Session.begin() as session:
-            if grp := session.query(Group).filter(Group.name == group_name).first():
+            with self.get_group(group_name, session) as grp:
                 session.delete(grp)
+
+    def add_abtest(
+        self,
+        test_name: str,
+        start: datetime,
+        end: datetime,
+        groups: Dict[str, Dict[str, str]],
+        proportions: Optional[List[float]] = None
+    ):
+        if len(groups) < 2:
+            raise exc.ValidationError(f"AbTest requires at least 2 groups")
+        if proportions is None:
+            proportions = utils.partition_exact(1.0, len(groups))
+        if len(proportions) != len(groups):
+            raise exc.ValidationError(f"Got {len(proportions)} proportions for {len(groups)} test groups")
+        if sum(proportions) != 1.0:
+            raise exc.ValidationError(f"Test group proportions must sum up to 1.0")
+        try:
+            with self.Session.begin() as session:
+                test = AbTest(name=test_name, start=start, end=end)
+                for (grp_name, variants), proportion in zip(groups.items(), proportions):
+                    grp = AbTestGroup(name=grp_name, test=test, proportion=proportion)
+                    for feat_name, var_name in variants.items():
+                        with self.get_variant(var_name, feat_name, session) as var:
+                            grp.variants.append(var)
+                for grp in test.groups:
+                    if missing := test.affected_features.difference(grp.affected_features):
+                        raise exc.ValidationError(
+                            f"Some features of the ab-test are not configured for "
+                            f"the group '{grp.name}': {[f.name for f in missing]}"
+                        )
+                bucks = session.query(Bucket).filter(Bucket.weight > 0.0).order_by(Bucket.weight).all()
+                assignments = utils.partition_by_weight(
+                    partition_proportions=[grp.proportion for grp in test.groups],
+                    weighed_elements=[(b, b.weight) for b in bucks]
+                )
+                for grp, assigned_buckets in zip(test.groups, assignments):
+                    grp.buckets = assigned_buckets
+                null_bucks = session.query(Bucket).filter(Bucket.weight == 0.0).all()
+                null_assignments = utils.partition_by_amount(
+                    partition_proportions=[grp.proportion for grp in test.groups],
+                    elements=null_bucks
+                )
+                for grp, assigned_null_buckets in zip(test.groups, null_assignments):
+                    grp.buckets += assigned_null_buckets
+                session.add(test)
+        except IntegrityError as e:
+            if len(e.params) >= 1 and e.params[0] == test_name:
+                raise exc.AbTestExists(test_name)
             else:
-                raise exc.GroupNotFound(group_name)
+                raise e
 
-
-# TODO: do not allow test on feature there is a partial rollout (neither 0 nor 100) (allow with force)
-# TODO: do not allow rollout to become partial if feature is under test (allow with force)
+# TODO: prevent 2 simultaneous tests affecting same features
 # TODO: let abtest be paused
 # TODO: handle removing feats, vars with ongoing rollout or abtest

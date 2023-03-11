@@ -1,14 +1,16 @@
 from datetime import datetime
-from typing import Dict
+from typing import Dict, Set
 
-from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean, text, event
+from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean, text
 from sqlalchemy import ForeignKey, Table
 from sqlalchemy import select, func
+from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.hybrid import hybrid_property, hybrid_method
-from sqlalchemy.orm import declarative_base, Session
+from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import validates, relationship
 from sqlalchemy.sql.expression import and_
 from sqlalchemy.sql.sqltypes import DateTime
+
 from flaggery import utils
 from flaggery.exceptions import ValidationError, InvalidRolloutProportion
 
@@ -136,14 +138,17 @@ class Bucket(Base):
     rollouts = relationship("Rollout", secondary=BucketRollout, back_populates='buckets')
     abgroups = relationship("AbTestGroup", secondary=BucketTest, back_populates='buckets')
     subjects = relationship("Subject", back_populates="bucket")
+    weights = association_proxy("subjects", "weight")
 
     @hybrid_property
     def weight(self) -> int:
-        return sum([s.weight for s in self.subjects])
+        return sum(self.weights)
 
+    @classmethod
     @weight.inplace.expression
-    def _weight_expr(self):
-        return select(func.sum(Subject.weight).filter(Subject.bucket_id == Bucket.id)).scalar_subquery()
+    def _weight_expr(cls):
+        return select(func.coalesce(func.sum(Subject.weight), 0))\
+            .where(Subject.bucket_id == cls.id).scalar_subquery()
 
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
@@ -209,6 +214,7 @@ class AbTestGroup(Base):
     __tablename__ = 'abtest_groups'
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, nullable=False)
+    proportion = Column(Float, nullable=False)
     test_id = Column(Integer, ForeignKey('abtests.id'), nullable=False)
     test = relationship("AbTest", back_populates='groups')
     variants = relationship("Variant", secondary=AbTestGroupOverrides)
@@ -220,8 +226,16 @@ class AbTestGroup(Base):
     )
 
     @property
+    def weight(self) -> int:
+        return sum([b.weight for b in self.buckets])
+
+    @property
     def variant_map(self) -> Dict[Feature, Variant]:
         return {v.feature: v for v in self.variants}
+
+    @property
+    def affected_features(self) -> Set[Feature]:
+        return set([var.feature for var in self.variants])
 
 
 class AbTest(Base):
@@ -232,9 +246,16 @@ class AbTest(Base):
     start = Column(DateTime, nullable=False)
     end = Column(DateTime, nullable=False)
 
+    @validates("start")
+    def validate_start(self, _, start: datetime):
+        if start <= datetime.now():
+            raise ValidationError("AbTest start must be in the future")
+        return start
+
     @validates("end")
     def validate_end(self, _, end):
-        assert end > self.start, "End date must be after the start date"
+        if end <= self.start:
+            raise ValidationError("End date must be after the start date")
         return end
 
     @hybrid_property
@@ -258,3 +279,10 @@ class AbTest(Base):
     def _overlaps_expr(cls, other):
         expr = text("start <= :end AND :start <= end FROM abtests").params(start=other.start, end=other.end)
         return select(expr).scalar_subquery()
+
+    @property
+    def affected_features(self) -> Set[Feature]:
+        s = set()
+        for grp in self.groups:
+            s.update(grp.affected_features)
+        return s

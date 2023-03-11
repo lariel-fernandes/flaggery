@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 from flaggery import exceptions
@@ -44,10 +46,14 @@ def test_get_bucket_weight(flaggery):
     flaggery.add_subject(40, 4)
 
     with pytest.raises(exceptions.BucketNotFound):
-        flaggery.get_bucket_weight(3)
+        with flaggery.get_bucket(3):
+            pass
 
-    assert flaggery.get_bucket_weight(ids[0]) == 1 + 3
-    assert flaggery.get_bucket_weight(ids[1]) == 2 + 4
+    with flaggery.get_bucket(ids[0]) as buck:
+        assert buck.weight == 1 + 3
+
+    with flaggery.get_bucket(ids[1]) as buck:
+        assert buck.weight == 2 + 4
 
 
 def test_add_feature(flaggery):
@@ -108,7 +114,7 @@ def test_set_default_variant(flaggery):
     flaggery.add_feature("foobar")
     flaggery.add_variant("A", "foobar", make_default=True)
 
-    with pytest.raises(exceptions.InvalidDefaultVariant):
+    with pytest.raises(exceptions.VariantNotFound):
         flaggery.set_default_feature_variant("foobar", "B")
 
     flaggery.add_variant("B", "foobar")
@@ -209,6 +215,12 @@ def test_get_rollout(flaggery):
         assert roll.feature.name == "foobar"
         assert roll.proportion == 0.0
 
+    with pytest.raises(exceptions.FeatureNotFound):
+        with flaggery.get_rollout("currywurst"):
+            pass
+
+    flaggery.add_feature("currywurst")
+
     with pytest.raises(exceptions.RolloutNotFound):
         with flaggery.get_rollout("currywurst"):
             pass
@@ -288,3 +300,67 @@ def test_rm_group(flaggery):
 
     with flaggery.get_subject(42) as sub:
         assert sub.groups == []
+
+
+def test_add_abtest(flaggery):
+    flaggery.increase_buckets(10)
+    total_weight = 0
+    for i in range(100):
+        w = (i % 5) + 1
+        total_weight += w
+        flaggery.add_subject(i, w)
+    flaggery.increase_buckets(10)
+
+    groups = {
+        'control': {'foobar': '__DISABLE__'},
+        'g1': {'foobar': 'A', 'curry': '__DISABLE__'},
+        'g2': {'foobar': 'B', 'curry': 'default'},
+    }
+
+    with pytest.raises(exceptions.FeatureNotFound):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+
+    flaggery.add_feature("foobar")
+    flaggery.add_feature("curry")
+
+    with pytest.raises(exceptions.VariantNotFound):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+
+    flaggery.add_disabling_variant("foobar")
+    flaggery.add_disabling_variant("curry")
+    flaggery.add_variant("A", "foobar")
+    flaggery.add_variant("B", "foobar")
+    flaggery.add_variant("default", "curry")
+
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3])
+
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.1, 0.1])
+
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.3])
+
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.1])
+
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+
+    groups['control']['curry'] = '__DISABLE__'
+
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t1", datetime(2022, 4, 1), datetime(2022, 4, 12), groups, [0.5, 0.3, 0.2])
+
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t1", datetime(2023, 4, 12), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+
+    flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+
+    with pytest.raises(exceptions.AbTestExists):
+        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+
+    with flaggery.get_abtest("t1") as test:
+        for grp in test.groups:
+            assert abs(grp.proportion - grp.weight / total_weight) < 0.01
+            assert len([b for b in grp.buckets if b.weight == 0.0]) == grp.proportion * 10

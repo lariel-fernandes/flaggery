@@ -34,41 +34,11 @@ class BucketNotFound(Exception):
 
 
 class AbTestNotFound(Exception):
-
-    @classmethod
-    def by_id(cls, test_id: int):
-        return cls(f"No ab-test for id {test_id}")
-
-    @classmethod
-    def by_flag(cls, flag_name: str):
-        return cls(f"No ab-test for flag {flag_name}")
+    pass
 
 
 class AbTestExists(Exception):
-
-    @classmethod
-    def for_requested_abtest(cls, flag_name: str, test_id: int, test_name: str, deadline: datetime):
-        return cls(
-            f"Cannot create ab-test on flag '{flag_name}', "
-            f"already used in ab-test '{test_name}' (id={test_id}) "
-            f"until {deadline.isoformat()}"
-        )
-
-    @classmethod
-    def for_requested_rollout(cls, flag_name: str, test_id: int, test_name: str, deadline: datetime):
-        return cls(
-            f"Cannot create rollout on flag '{flag_name}', "
-            f"already used in ab-test '{test_name}' (id={test_id}) "
-            f"until {deadline.isoformat()}"
-        )
-
-    @classmethod
-    def for_requested_rollout_increase(cls, flag_name: str, test_id: int, test_name: str, deadline: datetime):
-        return cls(
-            f"Cannot increase rollout on flag '{flag_name}', "
-            f"already used in ab-test '{test_name}' (id={test_id}) "
-            f"until {deadline.isoformat()}"
-        )
+    pass
 
 
 class SubjectAlreadyInGroup(Exception):
@@ -109,12 +79,6 @@ class RolloutNotFound(Exception):
 
     def __init__(self, feature_name: str):
         super().__init__(f"No rollout found for feature '{feature_name}'")
-
-
-class InvalidDefaultVariant(Exception):
-
-    def __init__(self, feature_name: str, variant_name: str):
-        super().__init__(f"Feature '{feature_name}' does not have a variant named '{variant_name}'")
 
 
 class InvalidRolloutProportion(Exception):
