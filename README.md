@@ -1,18 +1,16 @@
 
 
 ### TODO:
-- bucket rebalance when no abtests and rollouts at 0 or 1
-- shrink buckets
 - Unit tests
-- SqlImpl + alembic for all
-- CassImpl
 - Rest API all routes
-- Diagnostic&Repair tool
+
+### Backlog:
+- shrink buckets, rebalance
+- subj cache
+- pause abtest
+- rm feats and vars
 - Packaging&Docker
 - HelmChart
-- migration/adoption script
-- backend migration script (e.g.: sql to kv)
-- delete/pause for rollouts and abtests (maybe add the paused property to flags)
 - pylint, coverage, pyformat
 
 ### Cheatsheet

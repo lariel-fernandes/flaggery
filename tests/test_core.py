@@ -360,7 +360,13 @@ def test_add_abtest(flaggery):
     with pytest.raises(exceptions.AbTestExists):
         flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
 
+    with pytest.raises(exceptions.ValidationError):
+        flaggery.add_abtest("t2", datetime(2023, 4, 6), datetime(2023, 4, 18), groups, [0.5, 0.3, 0.2])
+
     with flaggery.get_abtest("t1") as test:
         for grp in test.groups:
             assert abs(grp.proportion - grp.weight / total_weight) < 0.01
             assert len([b for b in grp.buckets if b.weight == 0.0]) == grp.proportion * 10
+
+# TODO: dates in the future
+# TODO: test get_subject_variants with EVERYTHING

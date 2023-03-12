@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Dict, Set
+from typing import Dict, Set, Tuple, Optional
 
 from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean, text
 from sqlalchemy import ForeignKey, Table
@@ -108,6 +108,9 @@ class Feature(Base):
     __table_args__ = (
         ForeignKeyConstraint(['id', 'default_variant_id'], ['variants.feature_id', 'variants.id']),
     )
+
+    def __repr__(self):
+        return f"Feature({self.name})"
 
 
 class Subject(Base):
@@ -237,6 +240,9 @@ class AbTestGroup(Base):
     def affected_features(self) -> Set[Feature]:
         return set([var.feature for var in self.variants])
 
+    def __repr__(self):
+        return f"AbTestGroup({self.name}, test={self.test.name})"
+
 
 class AbTest(Base):
     __tablename__ = 'abtests'
@@ -262,10 +268,6 @@ class AbTest(Base):
     def live(self):
         return self.start <= datetime.now() <= self.end
 
-    @hybrid_method
-    def overlaps(self, other):
-        return self.start <= other.end and other.start <= self.end
-
     @classmethod
     @live.inplace.expression
     def _live_expr(cls):
@@ -274,15 +276,25 @@ class AbTest(Base):
             func.now() <= cls.end
         )).scalar_subquery()
 
-    @classmethod
-    @overlaps.inplace.expression
-    def _overlaps_expr(cls, other):
-        expr = text("start <= :end AND :start <= end FROM abtests").params(start=other.start, end=other.end)
-        return select(expr).scalar_subquery()
-
     @property
     def affected_features(self) -> Set[Feature]:
         s = set()
         for grp in self.groups:
             s.update(grp.affected_features)
         return s
+
+    def feature_intersection(self, other_test) -> Set[Feature]:
+        return self.affected_features.intersection(other_test.affected_features)
+
+    def overlaps(self, other_test) -> bool:
+        return self.dates_intersection(other_test) is not None
+
+    def dates_intersection(self, other_test) -> Optional[Tuple[datetime, datetime]]:
+        start, end = max(self.start, other_test.start), min(self.end, other_test.end)
+        if start < end:
+            return start, end
+        else:
+            return None
+
+    def __repr__(self):
+        return f"AbTest({self.name})"

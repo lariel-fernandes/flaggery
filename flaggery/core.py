@@ -243,17 +243,41 @@ class Flaggery:
         try:
             with self.Session.begin() as session:
                 test = AbTest(name=test_name, start=start, end=end)
+
+                # Build groups
                 for (grp_name, variants), proportion in zip(groups.items(), proportions):
                     grp = AbTestGroup(name=grp_name, test=test, proportion=proportion)
                     for feat_name, var_name in variants.items():
                         with self.get_variant(var_name, feat_name, session) as var:
                             grp.variants.append(var)
+                session.add_all(test.groups)
+
+                # Assert all groups affect the same features
                 for grp in test.groups:
                     if missing := test.affected_features.difference(grp.affected_features):
                         raise exc.ValidationError(
                             f"Some features of the ab-test are not configured for "
                             f"the group '{grp.name}': {[f.name for f in missing]}"
                         )
+
+                # Assert no overlapping tests affect the same features
+                other_tests = set()
+                for feat in test.affected_features:
+                    for grp in session.query(AbTestGroup).filter(AbTestGroup.variants.any(feature_id=feat.id)).all():
+                        other_tests.add(grp.test)
+                other_tests.discard(test)
+                for other_test in other_tests:
+                    if overlap := test.dates_intersection(other_test):
+                        start, end = overlap
+                        feats = [f.name for f in test.feature_intersection(other_test)]
+                        raise exc.ValidationError(
+                            f"Cannot create test '{test_name}' because other test '{other_test.name}' "
+                            f"also affects the features {feats} "
+                            f"during the overlapping period between {start.isoformat()} and {end.isoformat()}. "
+                            "Please review test end/start dates and/or affected features."
+                        )
+
+                # Assign weighed buckets
                 bucks = session.query(Bucket).filter(Bucket.weight > 0.0).order_by(Bucket.weight).all()
                 assignments = utils.partition_by_weight(
                     partition_proportions=[grp.proportion for grp in test.groups],
@@ -261,6 +285,8 @@ class Flaggery:
                 )
                 for grp, assigned_buckets in zip(test.groups, assignments):
                     grp.buckets = assigned_buckets
+
+                # Assign empty buckets
                 null_bucks = session.query(Bucket).filter(Bucket.weight == 0.0).all()
                 null_assignments = utils.partition_by_amount(
                     partition_proportions=[grp.proportion for grp in test.groups],
@@ -268,6 +294,7 @@ class Flaggery:
                 )
                 for grp, assigned_null_buckets in zip(test.groups, null_assignments):
                     grp.buckets += assigned_null_buckets
+
                 session.add(test)
         except IntegrityError as e:
             if len(e.params) >= 1 and e.params[0] == test_name:
@@ -275,6 +302,4 @@ class Flaggery:
             else:
                 raise e
 
-# TODO: prevent 2 simultaneous tests affecting same features
-# TODO: let abtest be paused
-# TODO: handle removing feats, vars with ongoing rollout or abtest
+# TODO: str reps
