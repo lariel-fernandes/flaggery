@@ -1,9 +1,11 @@
 [tool.poetry]
 name = "flaggery"
 version = "0.1.0"
-description = ""
-authors = ["Your Name <you@example.com>"]
+description = "Feature flag management framework for serving rollouts, ab-tests and feature groups"
+authors = ["Lariel Fernandes <lariel.c2.fernandes@gmail.com>"]
 readme = "README.md"
+license = "CDDL-1.1"
+repository = "https://gitlab.com/lariel.fernandes/flaggery"
 
 [tool.poetry.dependencies]
 python = "^3.10"

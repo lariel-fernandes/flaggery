@@ -2,7 +2,7 @@ from sqlalchemy import create_engine
 
 from flaggery.core import Flaggery
 from flaggery.db.migrations import upgrade_db
-from flaggery.rest.settings import Settings
+from flaggery.api.settings import Settings
 
 config = Settings()
 

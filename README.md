@@ -1,32 +1,39 @@
 
+# Flaggery
 
-### TODO:
-- Unit tests
-- Rest API all routes
+Feature flag management framework for serving rollouts, ab-tests and feature groups.
 
-### Backlog:
-- shrink buckets, rebalance
-- subj cache
-- pause abtest
-- rm feats and vars
-- Packaging&Docker
-- HelmChart
-- pylint, coverage, pyformat, logging
+### Installation
 
-### Cheatsheet
+```bash
+pip install flaggery
 ```
-docker run -it --name psql \
-    -e POSTGRES_DB=flaggery \
-    -e POSTGRES_USER=flaggery \
-    -e POSTGRES_PASSWORD=12345 \
-    -p 5432:5432 postgres
 
-export FLAGGERY_DB_URL="postgresql+psycopg2://flaggery:12345@localhost:5432/flaggery"
-export FLAGGERY_DB_AUTO_UPGRADE="yes"
+### Starting the Rest API server
 
-uvicorn --reload \
-    --host 0.0.0.0 \
-    --port 8080 \
-    --log-level debug \
-    flaggery.rest.main:app
+```bash
+uvicorn --host <host> --port <port> flaggery.api.main:app
 ```
+
+### Rest API Reference
+
+To access the API documentation,
+first start the API server and then open
+[http://{hostname}:{port}/docs](http://localhost/docs)
+in your browser.
+
+### Configuring the API server
+
+The API server can be configured by setting the following environment variables:
+
+| Variable                   | Required | Defaut | Description                                                                                                                                                                                                                                                                                                                                                                                                                            |
+|----------------------------|----------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `FLAGGERY_DB_URL`          | Yes      | -      | SQLAlchemy compatible connection URL for an existing database.                                                                                                                                                                                                                                                                                                                                                                         |
+| `FLAGGERY_DB_AUTO_UPGRADE` | No       | False  | If True, database will be migrated to the latest schema on server startup.                                                                                                                                                                                                                                                                                                                                                             |
+| `FLAGGERY_ADMIN_MODE`      | No       | False  | If True, all endpoints are available. <br> <br> If false, the server goes on a limited read-only mode, in which all endpoints are locked except for `GET /v1/subject/flags` <br> <br> For both security and performance reasons, it is recommended to deploy a single replica of the server in admin mode, which can only be accessed by admins, and many replicas in limited read-only mode, which can be accessed by clients at scale. |
+
+[//]: # (Deploying with Docker)
+[//]: # (Deploying with Helm)
+[//]: # (Data model)
+[//]: # (Thumbnail)
+[//]: # (Table of contents)
