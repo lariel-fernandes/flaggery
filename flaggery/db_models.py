@@ -1,11 +1,11 @@
 from datetime import datetime
 from typing import Dict, Set, Tuple, Optional
 
-from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean, text
+from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean
 from sqlalchemy import ForeignKey, Table
 from sqlalchemy import select, func
 from sqlalchemy.ext.associationproxy import association_proxy
-from sqlalchemy.ext.hybrid import hybrid_property, hybrid_method
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import validates, relationship
 from sqlalchemy.sql.expression import and_
@@ -97,6 +97,9 @@ class Variant(Base):
             )
         return value
 
+    def __repr__(self):
+        return f"Variant({self.name}, of_feature={self.feature})"
+
 
 class Feature(Base):
     __tablename__ = 'features'
@@ -110,7 +113,8 @@ class Feature(Base):
     )
 
     def __repr__(self):
-        return f"Feature({self.name})"
+        return f"Feature({self.name}, "\
+               f"default_variant={None if self.default_variant_id is None else self.default_variant.name})"
 
 
 class Subject(Base):
@@ -133,6 +137,9 @@ class Subject(Base):
             self.bucket.variant_map(),
             *[grp.variant_map for grp in self.groups]
         )
+
+    def __repr__(self):
+        return f"Subject({self.id}, weight={self.weight})"
 
 
 class Bucket(Base):
@@ -159,6 +166,9 @@ class Bucket(Base):
         for grp in self.abgroups:
             d.update(grp.variant_map)
         return d
+
+    def __repr__(self):
+        return f"Bucket({self.id}, weight={self.weight})"
 
 
 class Rollout(Base):
@@ -194,6 +204,9 @@ class Rollout(Base):
     def variant_map(self) -> Dict[Feature, Variant]:
         return {self.variant.feature: self.variant}
 
+    def __repr__(self):
+        return f"Rollout(feature={self.feature.name}, variant={self.variant.name}, proportion={100 * self.proportion}%)"
+
 
 class Group(Base):
     __tablename__ = 'groups'
@@ -211,6 +224,9 @@ class Group(Base):
 
     def rm_variant(self, feat: Feature):
         self.variants = [v for v in self.variants if v.feature != feat]
+
+    def __repr__(self):
+        return f"Group({self.name})"
 
 
 class AbTestGroup(Base):
@@ -241,7 +257,7 @@ class AbTestGroup(Base):
         return set([var.feature for var in self.variants])
 
     def __repr__(self):
-        return f"AbTestGroup({self.name}, test={self.test.name})"
+        return f"AbTestGroup({self.name}, of_test={self.test.name})"
 
 
 class AbTest(Base):
@@ -285,9 +301,6 @@ class AbTest(Base):
 
     def feature_intersection(self, other_test) -> Set[Feature]:
         return self.affected_features.intersection(other_test.affected_features)
-
-    def overlaps(self, other_test) -> bool:
-        return self.dates_intersection(other_test) is not None
 
     def dates_intersection(self, other_test) -> Optional[Tuple[datetime, datetime]]:
         start, end = max(self.start, other_test.start), min(self.end, other_test.end)

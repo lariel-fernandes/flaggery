@@ -1,7 +1,7 @@
 from datetime import datetime
 
 import pytest
-
+from tests.fixtures import next_year
 from flaggery import exceptions
 from flaggery.core import Rollout
 from flaggery.db_models import Feature
@@ -318,13 +318,13 @@ def test_add_abtest(flaggery):
     }
 
     with pytest.raises(exceptions.FeatureNotFound):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.2])
 
     flaggery.add_feature("foobar")
     flaggery.add_feature("curry")
 
     with pytest.raises(exceptions.VariantNotFound):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.2])
 
     flaggery.add_disabling_variant("foobar")
     flaggery.add_disabling_variant("curry")
@@ -333,19 +333,19 @@ def test_add_abtest(flaggery):
     flaggery.add_variant("default", "curry")
 
     with pytest.raises(exceptions.ValidationError):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3])
 
     with pytest.raises(exceptions.ValidationError):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.1, 0.1])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.1, 0.1])
 
     with pytest.raises(exceptions.ValidationError):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.3])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.3])
 
     with pytest.raises(exceptions.ValidationError):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.1])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.1])
 
     with pytest.raises(exceptions.ValidationError):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.2])
 
     groups['control']['curry'] = '__DISABLE__'
 
@@ -353,20 +353,19 @@ def test_add_abtest(flaggery):
         flaggery.add_abtest("t1", datetime(2022, 4, 1), datetime(2022, 4, 12), groups, [0.5, 0.3, 0.2])
 
     with pytest.raises(exceptions.ValidationError):
-        flaggery.add_abtest("t1", datetime(2023, 4, 12), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+        flaggery.add_abtest("t1", next_year(4, 12), next_year(4, 12), groups, [0.5, 0.3, 0.2])
 
-    flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+    flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.2])
 
     with pytest.raises(exceptions.AbTestExists):
-        flaggery.add_abtest("t1", datetime(2023, 4, 1), datetime(2023, 4, 12), groups, [0.5, 0.3, 0.2])
+        flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.2])
 
     with pytest.raises(exceptions.ValidationError):
-        flaggery.add_abtest("t2", datetime(2023, 4, 6), datetime(2023, 4, 18), groups, [0.5, 0.3, 0.2])
+        flaggery.add_abtest("t2", next_year(4, 6), next_year(4, 18), groups, [0.5, 0.3, 0.2])
 
     with flaggery.get_abtest("t1") as test:
         for grp in test.groups:
             assert abs(grp.proportion - grp.weight / total_weight) < 0.01
             assert len([b for b in grp.buckets if b.weight == 0.0]) == grp.proportion * 10
 
-# TODO: dates in the future
 # TODO: test get_subject_variants with EVERYTHING
