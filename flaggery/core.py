@@ -165,6 +165,12 @@ class Flaggery:
         except IntegrityError:
             raise exc.RolloutExists(f"A rollout of feature '{feature_name}' already exists")
 
+    def set_rollout_variant(self, variant_name: str, feature_name: str):
+        with self.Session.begin() as session:
+            with self.get_rollout(feature_name, session) as roll:
+                with self.get_variant(variant_name, feature_name, session) as var:
+                    roll.variant = var
+
     def set_rollout_proportion(self, feature_name: str, proportion: float):
         with self.Session.begin() as session:
             with self.get_rollout(feature_name, session) as roll:
@@ -211,6 +217,9 @@ class Flaggery:
                         raise exc.SubjectAlreadyInGroup(sub_id, group_name)
                     else:
                         grp.subjects.append(sub)
+
+    # TODO: rm_subject_from_group
+    # TODO: rm_group_override
 
     def add_group_override(self, group_name: str, feature_name: str, variant_name: str):
         with self.Session.begin() as session:

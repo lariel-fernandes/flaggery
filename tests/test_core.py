@@ -151,6 +151,21 @@ def test_add_rollout(flaggery):
         flaggery.add_rollout("B", "foobar")
 
 
+def test_set_rollout_variant(flaggery):
+    with pytest.raises(exceptions.FeatureNotFound):
+        flaggery.set_rollout_variant("A", "foobar")
+
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("A", "foobar")
+    flaggery.add_variant("B", "foobar")
+
+    with pytest.raises(exceptions.RolloutNotFound):
+        flaggery.set_rollout_variant("A", "foobar")
+
+    flaggery.add_rollout("A", "foobar")
+    flaggery.set_rollout_variant("B", "foobar")
+
+
 def test_set_rollout_proportion(flaggery):
     flaggery.increase_buckets(10)
     total_weight = 0

@@ -43,7 +43,7 @@ class AbTestGroup(BaseModel):
 
 
 class AddAbTestRequest(BaseModel):
-    test_name: str
+    name: str
     start: date
     end: date
     groups: List[AbTestGroup]
