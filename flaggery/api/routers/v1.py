@@ -155,7 +155,14 @@ def remove_group(group: str, flaggery: Flaggery = Depends(get_flaggery)):
 
 
 @admin_route(router)
-@router.post("/abtests", response_model=models.Ok, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/abtests",
+    response_model=models.Ok,
+    status_code=status.HTTP_201_CREATED,
+    description="The field 'variants' is a mapping of feature names to respective variants.\n"
+                "It determines which variant the group will adopt for each feature.\n"
+                "To guarantee consistency throughout the test, all groups must affect the same features."
+)
 def add_ab_test(add_abtest_req: models.AddAbTestRequest, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_abtest(
         test_name=add_abtest_req.name,

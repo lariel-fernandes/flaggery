@@ -36,14 +36,14 @@ class AddSubjectResponse(BaseModel):
     bucket_id: int
 
 
-class AbTestGroup(BaseModel):
+class AbTestGroupSpec(BaseModel):
     name: str
-    variants: Dict[str, str] = Field(default_factory=lambda: dict())
     proportion: float
+    variants: Dict[str, str] = Field(default_factory=lambda: dict())
 
 
 class AddAbTestRequest(BaseModel):
     name: str
     start: date
     end: date
-    groups: List[AbTestGroup]
+    groups: List[AbTestGroupSpec]
