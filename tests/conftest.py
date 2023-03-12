@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import create_engine, Engine
 
 from flaggery.core import Flaggery
-from flaggery.db_models import Base
+from flaggery.db.models import Base
 
 
 @pytest.fixture(scope="function")

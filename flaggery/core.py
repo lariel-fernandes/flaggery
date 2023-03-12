@@ -1,5 +1,4 @@
 import math
-from collections import defaultdict
 from contextlib import contextmanager
 from datetime import datetime
 from typing import List, Dict, Optional
@@ -11,7 +10,7 @@ from sqlalchemy.orm import sessionmaker, Session
 
 from flaggery import exceptions as exc
 from flaggery import utils
-from flaggery.db_models import Bucket, Subject, Rollout, Feature, Variant, Group, AbTestGroup, AbTest
+from flaggery.db.models import Bucket, Subject, Rollout, Feature, Variant, Group, AbTestGroup, AbTest
 
 
 class Flaggery:
@@ -301,5 +300,3 @@ class Flaggery:
                 raise exc.AbTestExists(test_name)
             else:
                 raise e
-
-# TODO: str reps

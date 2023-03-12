@@ -1,20 +1,15 @@
-from datetime import datetime
 from enum import Enum
 
 
-class ConfigurationError(Exception):
-    pass
-
-
-class FailedToLoadIntegration(Exception):
+class FailedToLoadPlugin(Exception):
 
     @classmethod
     def none_found(cls, plugin_group: str, plugin_name: str):
-        return cls(f"No plugins found with name '{plugin_name}' in scope '{plugin_group}'")
+        return cls(f"No plugins found with name '{plugin_name}' in group '{plugin_group}'")
 
     @classmethod
     def multiple_found(cls, plugin_group: str, plugin_name: str):
-        return cls(f"Multiple plugins found with name '{plugin_name}' in scope '{plugin_group}'")
+        return cls(f"Multiple plugins found with name '{plugin_name}' in group '{plugin_group}'")
 
 
 class GroupExists(Exception):

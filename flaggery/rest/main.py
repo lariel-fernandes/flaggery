@@ -1,15 +1,12 @@
-from flaggery.config import Loader, AppConf
-from flaggery.coordinators import load_coordinator
-from flaggery.rest import create_app
-from flaggery.rest.env import AppEnvironment
+from fastapi import FastAPI
 
-env = AppEnvironment()
+from flaggery.rest.exceptions import setup_exception_handlers
+from flaggery.rest.routers import v1
+from flaggery.rest.settings import Settings
 
-config: AppConf = Loader \
-    .of(AppConf) \
-    .load_from_file(env.config_file)
+config = Settings()
 
-app = create_app(
-    coo=load_coordinator(config.coordinator),
-    admin_mode=env.admin_mode
-)
+app = FastAPI(title="Flaggery", debug=False)
+app.include_router(v1.router)
+
+setup_exception_handlers(app)

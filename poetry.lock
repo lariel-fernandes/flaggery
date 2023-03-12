@@ -1145,6 +1145,18 @@ files = [
 traitlets = "*"
 
 [[package]]
+name = "merge-args"
+version = "0.1.5"
+description = "Merge signatures of two functions with Advanced Hackery."
+category = "main"
+optional = false
+python-versions = "*"
+files = [
+    {file = "merge_args-0.1.5-py2.py3-none-any.whl", hash = "sha256:f296a2dd9156dd055e3f540f0fb5784b94933457a4e0e8d0031a763c26bf24a8"},
+    {file = "merge_args-0.1.5.tar.gz", hash = "sha256:ad37e6c4c7f1eadda5a0564b26ca7d56f8a37f232f5c5c46f9ef93d352757c23"},
+]
+
+[[package]]
 name = "mistune"
 version = "2.0.5"
 description = "A sane Markdown parser with useful plugins and renderers"
@@ -2428,4 +2440,4 @@ files = [
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "682dd0820f0483be4d2eb0ce0bfbcda265186265b304f2f6e18fec6e8785f10e"
+content-hash = "97158172378845866b5c737d07357a1cd81646f5fce3c62b6748d6b037dc42cd"

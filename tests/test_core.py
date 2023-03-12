@@ -4,7 +4,7 @@ import pytest
 from tests.fixtures import next_year
 from flaggery import exceptions
 from flaggery.core import Rollout
-from flaggery.db_models import Feature
+from flaggery.db.models import Feature
 
 
 def test_increase_buckets(flaggery):
