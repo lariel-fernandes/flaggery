@@ -1,7 +1,4 @@
-from importlib import metadata
-
-from fastapi import APIRouter, FastAPI
-from fastapi.openapi.utils import get_openapi
+from fastapi import APIRouter
 from merge_args import merge_args
 from starlette.routing import Route
 
@@ -22,18 +19,3 @@ def admin_route(router: APIRouter):
             original.endpoint = merge_args(original.endpoint)(handle_not_admin)
 
     return decorator
-
-
-def get_openapi_schema(app: FastAPI):
-
-    # if app.openapi_schema:
-    #     return app.openapi_schema
-
-    app.openapi_schema = get_openapi(
-        title="Flaggery",
-        version=metadata.version('flaggery'),
-        description="Feature flag management framework for serving rollouts, ab-tests and feature groups.",
-        routes=app.routes,
-    )
-
-    return app.openapi_schema

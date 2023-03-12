@@ -93,7 +93,7 @@ class InvalidRolloutProportion(Exception):
 
     @classmethod
     def equal(cls, proportion: float, feat_name: str):
-        return cls(f"Rollout of feature '{feat_name}' is already at {proportion * 100}%", cls.Reason.EQUAL)
+        return cls(f"Rollout of feature '{feat_name}' is already at {round(proportion * 100)}%", cls.Reason.EQUAL)
 
     @classmethod
     def precision(cls, proportion: float):

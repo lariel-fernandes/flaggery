@@ -88,6 +88,9 @@ def test_add_disabling_variant(flaggery):
     flaggery.add_feature("foobar")
     flaggery.add_disabling_variant("foobar", make_default=True)
 
+    with pytest.raises(exceptions.VariantExists):
+        flaggery.add_disabling_variant("foobar")
+
     with flaggery.Session.begin() as session:
         feat = session.query(Feature).first()
         assert feat.default_variant.name == "__DISABLE__"
