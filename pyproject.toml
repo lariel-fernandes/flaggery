@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "flaggery"
-version = "0.1.0"
+version = "0.0.0"
 description = "Feature flag management framework for serving rollouts, ab-tests and feature groups"
 authors = ["Lariel Fernandes <lariel.c2.fernandes@gmail.com>"]
 readme = "README.md"
