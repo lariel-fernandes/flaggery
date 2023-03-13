@@ -134,7 +134,7 @@ class Subject(Base):
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
         return utils.append_dicts(
-            self.bucket.variant_map(),
+            self.bucket.variant_map,
             *[grp.variant_map for grp in self.groups]
         )
 

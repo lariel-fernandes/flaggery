@@ -93,7 +93,7 @@ class Flaggery:
     def get_subject_variants(self, sub_id: int) -> Dict[str, str]:
         with self.Session.begin() as session:
             with self.get_subject(sub_id, session) as sub:
-                defaults = session.query(Feature).filter(Feature.default_variant_id).all()
+                defaults = session.query(Feature).filter(Feature.default_variant_id.is_not(None)).all()
                 return utils.append_dicts(
                     {feat.name: feat.default_variant.name for feat in defaults},
                     {feat.name: var.name for feat, var in sub.variant_map.items()}

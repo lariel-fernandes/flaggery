@@ -15,6 +15,15 @@ config = Settings()
 router = APIRouter(prefix="/v1", tags=["v1"])
 
 
+@router.get(
+    "/subjects/{subject_id}/flags",
+    response_model=models.GetSubjectFlagsResponse,
+    status_code=status.HTTP_200_OK
+)
+def get_subject_flags(subject_id: int, flaggery: Flaggery = Depends(get_flaggery)):
+    return {"flags": flaggery.get_subject_variants(subject_id)}
+
+
 @admin_route(router)
 @router.put("/buckets", response_model=models.IncreaseBucketsResponse, status_code=status.HTTP_200_OK)
 def increase_buckets(amount: int, flaggery: Flaggery = Depends(get_flaggery)):

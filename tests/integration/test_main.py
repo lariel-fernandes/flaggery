@@ -192,6 +192,15 @@ def test_remove_group(client: TestClient):
     assert rv.status_code == 404
 
 
+def test_get_subject_flags(client: TestClient):
+    rv = client.get("/v1/subjects/42/flags")
+    assert rv.json() == {"flags": {"foobar": "abc"}}
+
+    rv = client.get("/v1/subjects/32/flags")
+    assert rv.json()["exception"]["name"] == exc.SubjectNotFound.__name__
+    assert rv.status_code == 404
+
+
 def test_add_ab_test(client: TestClient):
     rv = client.post("/v1/abtests", json=dict(
         name="t1",

@@ -47,3 +47,7 @@ class AddAbTestRequest(BaseModel):
     start: date
     end: date
     groups: List[AbTestGroupSpec]
+
+
+class GetSubjectFlagsResponse(BaseModel):
+    flags: Dict[str, str]

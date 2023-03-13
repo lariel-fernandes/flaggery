@@ -20,7 +20,10 @@ def generic_handler(_: Request, e: Exception, status_code=500):
             message = getattr(e, msg_attr)
             break
     else:
-        message = str(e)
+        if len(e.args) > 0:
+            message = e.args[0]
+        else:
+            message = str(e)
 
     return JSONResponse(
         status_code=status_code,
