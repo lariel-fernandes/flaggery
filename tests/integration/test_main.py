@@ -1,5 +1,7 @@
-from starlette.testclient import TestClient
+import json
 
+from starlette.testclient import TestClient
+from tests.fixtures import next_year
 from flaggery import exceptions as exc
 
 
@@ -98,3 +100,106 @@ def test_add_rollout(client: TestClient):
     rv = client.post("/v1/features/foobar/rollout?variant=abc")
     assert rv.json()["exception"]["name"] == exc.RolloutExists.__name__
     assert rv.status_code == 400
+
+
+def test_get_rollout(client: TestClient):
+    rv = client.get("/v1/features/foobar/rollout")
+    assert rv.json() == {
+        "feature": "foobar", "variant": "__DISABLE__",
+        "proportion": 0.0, "effective_weight": 0, "buckets": []
+    }
+
+    rv = client.get("/v1/features/curry/rollout")
+    assert rv.json()["exception"]["name"] == exc.FeatureNotFound.__name__
+    assert rv.status_code == 404
+
+    client.post("/v1/features/curry")
+    rv = client.get("/v1/features/curry/rollout")
+    assert rv.json()["exception"]["name"] == exc.RolloutNotFound.__name__
+    assert rv.status_code == 404
+
+
+def test_update_rollout(client: TestClient):
+    rv = client.put("/v1/features/foobar/rollout?variant=abc&proportion=0.7")
+    assert rv.json() == {"success": True}
+
+    rv = client.put("/v1/features/wurst/rollout?variant=xyz&proportion=0.7")
+    assert rv.json()["exception"]["name"] == exc.FeatureNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.put("/v1/features/curry/rollout?variant=xyz&proportion=0.7")
+    assert rv.json()["exception"]["name"] == exc.RolloutNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.put("/v1/features/foobar/rollout?variant=xyz&proportion=0.7")
+    assert rv.json()["exception"]["name"] == exc.VariantNotFound.__name__
+    assert rv.status_code == 404
+
+    for prop in [1.2, -0.3, 0.7]:
+        rv = client.put(f"/v1/features/foobar/rollout?variant=abc&proportion={prop}")
+        assert rv.json()["exception"]["name"] == exc.InvalidRolloutProportion.__name__
+        assert rv.status_code == 400
+
+
+def test_add_group(client: TestClient):
+    rv = client.post("/v1/groups/friends")
+    assert rv.json() == {"success": True}
+
+    rv = client.post("/v1/groups/friends")
+    assert rv.json()["exception"]["name"] == exc.GroupExists.__name__
+    assert rv.status_code == 400
+
+
+def test_add_subject_to_group(client: TestClient):
+    rv = client.post("/v1/groups/friends/subjects/42")
+    assert rv.json() == {"success": True}
+
+    rv = client.post("/v1/groups/family/subjects/42")
+    assert rv.json()["exception"]["name"] == exc.GroupNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.post("/v1/groups/friends/subjects/32")
+    assert rv.json()["exception"]["name"] == exc.SubjectNotFound.__name__
+    assert rv.status_code == 404
+
+
+def test_add_group_override(client: TestClient):
+    rv = client.post("/v1/groups/friends/overrides/foobar?variant=abc")
+    assert rv.json() == {"success": True}
+
+    rv = client.post("/v1/groups/friends/overrides/foobar?variant=xyz")
+    assert rv.json()["exception"]["name"] == exc.VariantNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.post("/v1/groups/friends/overrides/wurst?variant=xyz")
+    assert rv.json()["exception"]["name"] == exc.FeatureNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.post("/v1/groups/family/overrides/wurst?variant=xyz")
+    assert rv.json()["exception"]["name"] == exc.GroupNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.post("/v1/groups/friends/overrides/foobar?variant=__DISABLE__")
+    assert rv.json() == {"success": True}
+
+
+def test_remove_group(client: TestClient):
+    rv = client.delete("/v1/groups/friends")
+    assert rv.json() == {"success": True}
+
+    rv = client.delete("/v1/groups/friends")
+    assert rv.json()["exception"]["name"] == exc.GroupNotFound.__name__
+    assert rv.status_code == 404
+
+
+def test_add_ab_test(client: TestClient):
+    rv = client.post("/v1/abtests", json=dict(
+        name="t1",
+        start=next_year(4, 1).strftime("%Y-%m-%d"),
+        end=next_year(4, 12).strftime("%Y-%m-%d"),
+        groups=[
+            dict(name="control", proportion=0.8, variants=dict(foobar="__DISABLE__")),
+            dict(name="exp", proportion=0.2, variants=dict(foobar="abc"))
+        ]
+    ))
+    assert rv.json() == {"success": True}
