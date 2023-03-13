@@ -1,0 +1,60 @@
+
+include:
+- template: Security/SAST.gitlab-ci.yml
+
+sast:
+  stage: test
+
+image: openstax/python3-poetry:20210714.164853
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  POETRY_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pypoetry"
+
+cache: &cache
+  key: ${CI_PROJECT_NAMESPACE}__${CI_PROJECT_NAME}  # same cache for all pipelines in this project
+  policy: pull
+  paths:
+    - .cache
+    - .venv
+
+stages:
+  - install
+  - test  # TODO: add lint and format checks, add lint+format+cov conf
+  - publish
+
+install:
+  stage: install
+  cache:
+    <<: *cache
+    policy: pull-push
+  script:
+    - python -m venv .venv
+    - poetry install
+  only: [branches]
+
+test:
+  stage: test
+  cache: *cache
+  script:
+    - source .venv/bin/activate
+    - pytest ./tests/ -v --cov --junitxml=report.xml
+    - coverage html
+  artifacts:
+    reports:
+      junit: report.xml
+    paths: [.htmlcov]
+  only: [branches]
+
+build-and-publish:
+  stage: publish
+  artifacts:
+    paths:
+      - dist/*.tar.gz
+  script:
+    - sed -i "s/^version = \"0.0.0\"$/version = \"${CI_COMMIT_REF_NAME}\"/" pyproject.toml
+    - if [ "$(poetry version -s)" != "${CI_COMMIT_REF_NAME}" ] ; then exit 1 ; fi
+    - poetry build
+    - pip install twine
+    - twine upload --verbose dist/*.tar.gz
+  only: [tags]
