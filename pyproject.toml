@@ -27,6 +27,9 @@ psycopg2-binary = "^2.9.5"
 pysqlite3-binary = "^0.5.0"
 pytest-env = "^0.8.1"
 httpx = "^0.23.3"
+pytest-cov = "^4.0.0"
+coverage = "^7.2.1"
+twine = "^4.0.2"
 
 [tool.poetry.plugins."flaggery.plugins.cache"]
 'flaggery.cache.MemoryCache' = 'flaggery.cache.MemoryCache'
