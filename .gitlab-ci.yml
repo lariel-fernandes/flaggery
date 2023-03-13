@@ -38,7 +38,8 @@ test:
   cache: *cache
   script:
     - source .venv/bin/activate
-    - pytest ./tests/ -v --cov --junitxml=report.xml
+    - pytest ./tests/unit -v --cov --junitxml=report.xml
+    #- make test-integration  # enable with docker-in-docker
     - coverage html
   artifacts:
     reports:
