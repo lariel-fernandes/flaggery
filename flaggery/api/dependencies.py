@@ -1,8 +1,8 @@
 from sqlalchemy import create_engine
 
+from flaggery.api.settings import Settings
 from flaggery.core import Flaggery
 from flaggery.db.migrations import upgrade_db
-from flaggery.api.settings import Settings
 
 config = Settings()
 

@@ -1,8 +1,10 @@
 import os
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, Engine
 
+from flaggery.api import main
 from flaggery.core import Flaggery
 from flaggery.db.models import Base
 
@@ -23,3 +25,8 @@ def tmp_db(engine: Engine):
 @pytest.fixture(scope="function")
 def flaggery(engine, tmp_db) -> Flaggery:
     yield Flaggery(engine)
+
+
+@pytest.fixture(scope='function')
+def client() -> TestClient:
+    yield TestClient(main.app, raise_server_exceptions=False)

@@ -25,6 +25,8 @@ pytest = "^7.2.1"
 jupyter = "^1.0.0"
 psycopg2-binary = "^2.9.5"
 pysqlite3-binary = "^0.5.0"
+pytest-env = "^0.8.1"
+httpx = "^0.23.3"
 
 [tool.poetry.plugins."flaggery.plugins.cache"]
 'flaggery.cache.MemoryCache' = 'flaggery.cache.MemoryCache'

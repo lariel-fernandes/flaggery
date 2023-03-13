@@ -11,8 +11,8 @@ class NotAdmin(Exception):
 def generic_handler(_: Request, e: Exception, status_code=500):
 
     for code_attr in ["status_code", "code"]:
-        if hasattr(e, code_attr):
-            status_code = getattr(e, code_attr)
+        if isinstance(c := getattr(e, code_attr, None), int):
+            status_code = c
             break
 
     for msg_attr in ["message", "description", "detail"]:
