@@ -37,5 +37,3 @@ The API server can be configured by setting the following environment variables:
 [//]: # (Data model)
 [//]: # (Thumbnail)
 [//]: # (Table of contents)
-
-<a href="https://www.flaticon.com/free-icons/fluttering" title="fluttering icons">Fluttering icons created by Smashicons - Flaticon</a>
