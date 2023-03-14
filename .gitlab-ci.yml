@@ -41,10 +41,15 @@ test:
     - pytest ./tests/unit -v --cov --junitxml=report.xml
     #- make test-integration  # enable with docker-in-docker
     - coverage html
+    - coverage json
+    - perc=$(python -c "import json; print(round(float(json.loads(open('coverage.json').read())['totals']['percent_covered']),2))")
+    - echo "Coverage percentage was $perc"
+    - mkdir -p public
+    - anybadge --label coverage --value ${perc} --file public/coverage.svg 2=red 4=orange 8=yellow 10=green
   artifacts:
     reports:
       junit: report.xml
-    paths: [.htmlcov]
+    paths: [.htmlcov, public/coverage.svg]
   only: [branches]
 
 pylint:
@@ -54,10 +59,11 @@ pylint:
     - pylint --output-format=text . | tee pylint.txt
     - score=$(sed -n 's/^Your code has been rated at \([-0-9.]*\)\/.*/\1/p' pylint.txt)
     - echo "Pylint score was $score"
-    - anybadge --value=$score --file=pylint.svg pylint
+    - mkdir -p public
+    - anybadge --value=$score --file=public/pylint.svg pylint
   artifacts:
     paths:
-      - pylint.svg
+      - public/pylint.svg
 
 build-and-publish:
   stage: publish
