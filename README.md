@@ -1,5 +1,3 @@
-![pylint](http://lariel.fernandes.gitlab.io/pylint.svg)
-
 # Flaggery
 
 Feature flag management framework for serving rollouts, ab-tests and feature groups.

@@ -54,10 +54,10 @@ pylint:
     - pylint --output-format=text . | tee pylint.txt
     - score=$(sed -n 's/^Your code has been rated at \([-0-9.]*\)\/.*/\1/p' pylint.txt)
     - echo "Pylint score was $score"
-    - anybadge --value=$score --file=public/pylint.svg pylint
+    - anybadge --value=$score --file=pylint.svg pylint
   artifacts:
     paths:
-      - public/pylint.svg
+      - pylint.svg
 
 build-and-publish:
   stage: publish
