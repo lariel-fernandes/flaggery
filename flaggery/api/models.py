@@ -39,7 +39,7 @@ class AddSubjectResponse(BaseModel):
 class AbTestGroupSpec(BaseModel):
     name: str
     proportion: float
-    variants: Dict[str, str] = Field(default_factory=lambda: dict())
+    variants: Dict[str, str] = Field(default_factory=dict)
 
 
 class AddAbTestRequest(BaseModel):

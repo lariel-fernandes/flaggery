@@ -35,5 +35,7 @@ The API server can be configured by setting the following environment variables:
 [//]: # (Deploying with Docker)
 [//]: # (Deploying with Helm)
 [//]: # (Data model)
+[//]: # (Quickstart)
+[//]: # (Operations guide)
 [//]: # (Thumbnail)
 [//]: # (Table of contents)

@@ -73,19 +73,18 @@ class Variant(Base):
     def validate_name(self, _, value):
         if self.disable and value != '__DISABLE__':
             raise ValidationError("Disabling variant must be named '__DISABLE__'")
-        elif not self.disable and value == '__DISABLE__':
+        if not self.disable and value == '__DISABLE__':
             raise ValidationError(f"Variant name is reserved: {value}")
-        else:
-            return value
+        return value
 
     @validates('feature_id')
-    def validate_feature_id(self, key, value):
+    def validate_feature_id(self, _, value):
         if self.feature_id and self.feature_id != value:
             raise ValidationError("Parent feature of variant cannot be changed")
         return value
 
     @validates('disable')
-    def validate_disable(self, key, value):
+    def validate_disable(self, _, value):
         if self.disable and not value:
             raise ValidationError(
                 f"Cannot turn disabling variant of feature '{self.feature.name}' into a common variant"
@@ -126,7 +125,7 @@ class Subject(Base):
     groups = relationship("Group", secondary=SubjectGroup, back_populates='subjects')
 
     @validates("weight")
-    def validate_weight(self, key, value):
+    def validate_weight(self, _, value):
         if value < 1:
             raise ValidationError("Weight must be at least 1")
         return value
@@ -158,14 +157,14 @@ class Bucket(Base):
     @weight.inplace.expression
     def _weight_expr(cls):
         return select(func.coalesce(func.sum(Subject.weight), 0))\
-            .where(Subject.bucket_id == cls.id).scalar_subquery()
+            .where(Subject.bucket_id == cls.id).scalar_subquery()  # pylint: disable=E1102
 
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
-        d = {roll.feature: roll.variant for roll in self.rollouts}
+        retval = {roll.feature: roll.variant for roll in self.rollouts}
         for grp in self.abgroups:
-            d.update(grp.variant_map)
-        return d
+            retval.update(grp.variant_map)
+        return retval
 
     def __repr__(self):
         return f"Bucket({self.id}, weight={self.weight})"
@@ -187,18 +186,17 @@ class Rollout(Base):
 
     @validates("proportion")
     def validate_proportion(self, _, value):
-        if not (0.0 <= value <= 1.0):
+        if not 0.0 <= value <= 1.0:
             raise InvalidRolloutProportion.range(value)
-        elif self.proportion == value:
+        if self.proportion == value:
             raise InvalidRolloutProportion.equal(value, self.feature.name)
-        elif 100 * value % 5 != 0.0:
+        if 100 * value % 5 != 0.0:
             raise InvalidRolloutProportion.precision(value)
-        else:
-            return value
+        return value
 
     @property
     def weight(self) -> int:
-        return sum([b.weight for b in self.buckets])
+        return sum((b.weight for b in self.buckets))
 
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
@@ -246,7 +244,7 @@ class AbTestGroup(Base):
 
     @property
     def weight(self) -> int:
-        return sum([b.weight for b in self.buckets])
+        return sum((b.weight for b in self.buckets))
 
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
@@ -254,7 +252,7 @@ class AbTestGroup(Base):
 
     @property
     def affected_features(self) -> Set[Feature]:
-        return set([var.feature for var in self.variants])
+        return {var.feature for var in self.variants}
 
     def __repr__(self):
         return f"AbTestGroup({self.name}, of_test={self.test.name})"
@@ -288,16 +286,16 @@ class AbTest(Base):
     @live.inplace.expression
     def _live_expr(cls):
         return select(and_(
-            cls.start <= func.now(),
-            func.now() <= cls.end
+            cls.start <= func.now(),  # pylint: disable=E1102
+            func.now() <= cls.end  # pylint: disable=E1102
         )).scalar_subquery()
 
     @property
     def affected_features(self) -> Set[Feature]:
-        s = set()
+        retval = set()
         for grp in self.groups:
-            s.update(grp.affected_features)
-        return s
+            retval.update(grp.affected_features)
+        return retval
 
     def feature_intersection(self, other_test) -> Set[Feature]:
         return self.affected_features.intersection(other_test.affected_features)
@@ -306,8 +304,7 @@ class AbTest(Base):
         start, end = max(self.start, other_test.start), min(self.end, other_test.end)
         if start < end:
             return start, end
-        else:
-            return None
+        return None
 
     def __repr__(self):
         return f"AbTest({self.name})"

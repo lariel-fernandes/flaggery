@@ -14,7 +14,7 @@ app = FastAPI(
     title=meta['name'].capitalize(),
     description=meta['summary'],
     contact=dict(
-        name=f"Homepage",
+        name="Homepage",
         url=meta['home-page']
     ),
     license_info=dict(

@@ -1,8 +1,7 @@
-import json
-
 from starlette.testclient import TestClient
-from tests.fixtures import next_year
+
 from flaggery import exceptions as exc
+from tests.fixtures import next_year
 
 
 def test_increase_buckets(client: TestClient):

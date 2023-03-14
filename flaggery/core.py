@@ -17,75 +17,75 @@ class Flaggery:
 
     def __init__(self, engine: Engine):
         self.engine = engine
-        self.Session = sessionmaker(engine)
+        self.Session = sessionmaker(engine)  # pylint: disable=C0103
 
     @contextmanager
     def _get_or_create_session(self, session: Optional[Session]) -> Session:
         if session:
             yield session
         else:
-            with self.Session.begin() as session:
-                yield session
+            with self.Session.begin() as _session:
+                yield _session
 
     @contextmanager
     def get_subject(self, sub_id: int, session: Optional[Session] = None) -> Subject:
-        with self._get_or_create_session(session) as s:
-            if sub := s.query(Subject).filter(Subject.id == sub_id).first():
+        with self._get_or_create_session(session) as _session:
+            if sub := _session.query(Subject).filter(Subject.id == sub_id).first():
                 yield sub
             else:
                 raise exc.SubjectNotFound(sub_id)
 
     @contextmanager
     def get_group(self, group_name: str, session: Optional[Session] = None) -> Group:
-        with self._get_or_create_session(session) as s:
-            if grp := s.query(Group).filter(Group.name == group_name).first():
+        with self._get_or_create_session(session) as _session:
+            if grp := _session.query(Group).filter(Group.name == group_name).first():
                 yield grp
             else:
                 raise exc.GroupNotFound(group_name)
 
     @contextmanager
     def get_bucket(self, buck_id: int, session: Optional[Session] = None) -> Bucket:
-        with self._get_or_create_session(session) as s:
-            if buck := s.query(Bucket).filter(Bucket.id == buck_id).first():
+        with self._get_or_create_session(session) as _session:
+            if buck := _session.query(Bucket).filter(Bucket.id == buck_id).first():
                 yield buck
             else:
                 raise exc.BucketNotFound(buck_id)
 
     @contextmanager
     def get_feature(self, feature_name: str, session: Optional[Session] = None) -> Feature:
-        with self._get_or_create_session(session) as s:
-            if feat := s.query(Feature).filter(Feature.name == feature_name).first():
+        with self._get_or_create_session(session) as _session:
+            if feat := _session.query(Feature).filter(Feature.name == feature_name).first():
                 yield feat
             else:
                 raise exc.FeatureNotFound(feature_name)
 
     @contextmanager
     def get_variant(self, variant_name: str, feature_name: str, session: Optional[Session] = None) -> Variant:
-        with self._get_or_create_session(session) as s:
-            if var := s.query(Variant) \
+        with self._get_or_create_session(session) as _session:
+            if var := _session.query(Variant) \
                     .filter(Variant.name == variant_name) \
                     .filter(Variant.feature.has(name=feature_name)) \
                     .first():
                 yield var
-            elif s.query(Feature).filter(Feature.name == feature_name).first():
+            elif _session.query(Feature).filter(Feature.name == feature_name).first():
                 raise exc.VariantNotFound(variant_name, feature_name)
             else:
                 raise exc.FeatureNotFound(feature_name)
 
     @contextmanager
     def get_rollout(self, feature_name: str, session: Optional[Session] = None) -> Rollout:
-        with self._get_or_create_session(session) as s:
-            if roll := s.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first():
+        with self._get_or_create_session(session) as _session:
+            if roll := _session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first():
                 yield roll
-            elif s.query(Feature).filter(Feature.name == feature_name).first():
+            elif _session.query(Feature).filter(Feature.name == feature_name).first():
                 raise exc.RolloutNotFound(feature_name)
             else:
                 raise exc.FeatureNotFound(feature_name)
 
     @contextmanager
     def get_abtest(self, test_name: str, session: Optional[Session] = None) -> Feature:
-        with self._get_or_create_session(session) as s:
-            if feat := s.query(AbTest).filter(AbTest.name == test_name).first():
+        with self._get_or_create_session(session) as _session:
+            if feat := _session.query(AbTest).filter(AbTest.name == test_name).first():
                 yield feat
             else:
                 raise exc.AbTestNotFound(test_name)
@@ -107,16 +107,15 @@ class Flaggery:
                     sub = Subject(id=sub_id, weight=weight, bucket_id=buk.id)
                     session.add(sub)
                     return buk.id
-                else:
-                    raise exc.NoBuckets("Please increase buckets before adding new subjects")
-        except IntegrityError:
-            raise exc.SubjectExists(sub_id)
+                raise exc.NoBuckets("Please increase buckets before adding new subjects")
+        except IntegrityError as cause:
+            raise exc.SubjectExists(sub_id) from cause
 
     def increase_buckets(self, amount: int = 2) -> List[int]:
         if amount % 2 != 0:
             raise exc.ValidationError("Buckets must be increased in even amounts")
         with self.Session.begin() as session:
-            next_id = session.query(func.max(Bucket.id) + 1).first()[0] or 1
+            next_id = session.query(func.max(Bucket.id) + 1).first()[0] or 1  # pylint: disable=E1102
             buckets = [Bucket(id=i) for i in range(next_id, next_id + amount)]
             for roll in session.query(Rollout).all():
                 active = buckets if roll.proportion >= 1.0 else buckets[:math.floor(roll.proportion * amount)]
@@ -129,8 +128,8 @@ class Flaggery:
             with self.Session.begin() as session:
                 feat = Feature(name=name)
                 session.add(feat)
-        except IntegrityError:
-            raise exc.FeatureExists(name)
+        except IntegrityError as cause:
+            raise exc.FeatureExists(name) from cause
 
     def add_disabling_variant(self, feature_name: str, make_default: bool = False):
         self.add_variant("__DISABLE__", feature_name, make_default, disable=True)
@@ -143,8 +142,8 @@ class Flaggery:
                     session.add(var)
                     if make_default:
                         feat.default_variant = var
-        except IntegrityError:
-            raise exc.VariantExists(f"Feature '{feature_name}' already has a variant named '{variant_name}'")
+        except IntegrityError as cause:
+            raise exc.VariantExists(f"Feature '{feature_name}' already has a variant named '{variant_name}'") from cause
 
     def list_features(self) -> List[str]:
         with self.Session.begin() as session:
@@ -162,8 +161,8 @@ class Flaggery:
                 with self.get_variant(variant_name, feature_name, session) as var:
                     roll = Rollout(variant_id=var.id, feature_id=var.feature_id)
                     session.add(roll)
-        except IntegrityError:
-            raise exc.RolloutExists(f"A rollout of feature '{feature_name}' already exists")
+        except IntegrityError as cause:
+            raise exc.RolloutExists(f"A rollout of feature '{feature_name}' already exists") from cause
 
     def set_rollout_variant(self, variant_name: str, feature_name: str):
         with self.Session.begin() as session:
@@ -177,7 +176,7 @@ class Flaggery:
                 prev = roll.proportion
                 roll.proportion = proportion
                 bucks = session.query(Bucket).all()
-                total_weight = sum([b.weight for b in bucks])
+                total_weight = sum((b.weight for b in bucks))
                 tgt_weight = math.floor(proportion * total_weight)
                 if proportion >= 1.0:
                     roll.buckets = bucks
@@ -185,29 +184,30 @@ class Flaggery:
                     roll.buckets = []
                 else:
                     null_bucks_in, null_bucks_out = [], []
-                    for b in bucks:
-                        if b.weight == 0.0:
-                            (null_bucks_in if b in roll.buckets else null_bucks_out).append(b)
+                    for buck in bucks:
+                        if buck.weight == 0.0:
+                            (null_bucks_in if buck in roll.buckets else null_bucks_out).append(buck)
                             continue
-                        if proportion > prev and b not in roll.buckets and roll.weight + b.weight <= tgt_weight:
-                            roll.buckets.append(b)
-                        if proportion < prev and b in roll.buckets and roll.weight - b.weight >= tgt_weight:
-                            roll.buckets.remove(b)
+                        if proportion > prev and buck not in roll.buckets and roll.weight + buck.weight <= tgt_weight:
+                            roll.buckets.append(buck)
+                        if proportion < prev and buck in roll.buckets and roll.weight - buck.weight >= tgt_weight:
+                            roll.buckets.remove(buck)
                     total_null_bucks = len(null_bucks_in) + len(null_bucks_out)
                     tgt_null_bucks = math.floor(proportion * total_null_bucks)
                     diff_null_bucks = tgt_null_bucks - len(null_bucks_in)
                     if diff_null_bucks > 0:
                         roll.buckets += null_bucks_out[:diff_null_bucks]
                     if diff_null_bucks < 0:
-                        [roll.buckets.remove(b) for b in null_bucks_in[:abs(diff_null_bucks)]]
+                        for null_buck in null_bucks_in[:abs(diff_null_bucks)]:
+                            roll.buckets.remove(null_buck)
 
     def add_group(self, group_name: str):
         try:
             with self.Session.begin() as session:
                 grp = Group(name=group_name)
                 session.add(grp)
-        except IntegrityError:
-            raise exc.GroupExists(group_name)
+        except IntegrityError as cause:
+            raise exc.GroupExists(group_name) from cause
 
     def add_subject_to_group(self, sub_id: int, group_name: str):
         with self.Session.begin() as session:
@@ -215,11 +215,7 @@ class Flaggery:
                 with self.get_subject(sub_id, session) as sub:
                     if sub in grp.subjects:
                         raise exc.SubjectAlreadyInGroup(sub_id, group_name)
-                    else:
-                        grp.subjects.append(sub)
-
-    # TODO: rm_subject_from_group
-    # TODO: rm_group_override
+                    grp.subjects.append(sub)
 
     def add_group_override(self, group_name: str, feature_name: str, variant_name: str):
         with self.Session.begin() as session:
@@ -240,14 +236,15 @@ class Flaggery:
         groups: Dict[str, Dict[str, str]],
         proportions: Optional[List[float]] = None
     ):
+        # pylint: disable=R0912,R0914
         if len(groups) < 2:
-            raise exc.ValidationError(f"AbTest requires at least 2 groups")
+            raise exc.ValidationError("AbTest requires at least 2 groups")
         if proportions is None:
             proportions = utils.partition_exact(1.0, len(groups))
         if len(proportions) != len(groups):
             raise exc.ValidationError(f"Got {len(proportions)} proportions for {len(groups)} test groups")
         if sum(proportions) != 1.0:
-            raise exc.ValidationError(f"Test group proportions must sum up to 1.0")
+            raise exc.ValidationError("Test group proportions must sum up to 1.0")
         try:
             with self.Session.begin() as session:
                 test = AbTest(name=test_name, start=start, end=end)
@@ -304,8 +301,7 @@ class Flaggery:
                     grp.buckets += assigned_null_buckets
 
                 session.add(test)
-        except IntegrityError as e:
-            if len(e.params) >= 1 and e.params[0] == test_name:
-                raise exc.AbTestExists(test_name)
-            else:
-                raise e
+        except IntegrityError as error:
+            if len(error.params) >= 1 and error.params[0] == test_name:
+                raise exc.AbTestExists(test_name) from error
+            raise error

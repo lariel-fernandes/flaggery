@@ -324,9 +324,9 @@ def test_add_abtest(flaggery):
     flaggery.increase_buckets(10)
     total_weight = 0
     for i in range(100):
-        w = (i % 5) + 1
-        total_weight += w
-        flaggery.add_subject(i, w)
+        weight = (i % 5) + 1
+        total_weight += weight
+        flaggery.add_subject(i, weight)
     flaggery.increase_buckets(10)
 
     groups = {
