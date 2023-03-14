@@ -33,6 +33,7 @@ coverage = "^7.2.1"
 twine = "^4.0.2"
 pylint = "^2.17.0"
 black = "^23.1.0"
+anybadge = "^1.14.0"
 
 [tool.poetry.scripts]
 flaggery = 'flaggery.scripts.start_server:main'
