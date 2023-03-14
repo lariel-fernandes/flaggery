@@ -6,7 +6,6 @@ import sys
 from loguru import logger
 
 from flaggery.api.common import StandaloneApplication, StubbedGunicornLogger, InterceptHandler
-from flaggery.api.main import app
 
 
 def get_parser() -> argparse.ArgumentParser:
@@ -70,7 +69,7 @@ def main():
         "worker_class": "uvicorn.workers.UvicornWorker",
         "logger_class": StubbedGunicornLogger,
     }
-
+    from flaggery.api.main import app
     StandaloneApplication(app, options).run()
 
 
