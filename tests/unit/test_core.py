@@ -106,7 +106,7 @@ def test_get_feature(flaggery):
     flaggery.add_variant("B", "foobar", make_default=True)
 
     with flaggery.get_feature("foobar") as feat:
-        assert set([v.name for v in feat.variants]) == {"A", "B"}
+        assert {v.name for v in feat.variants} == {"A", "B"}
         assert feat.default_variant.name == "B"
 
 
@@ -170,9 +170,9 @@ def test_set_rollout_proportion(flaggery):
     flaggery.increase_buckets(10)
     total_weight = 0
     for i in range(100):
-        w = (i % 5) + 1
-        total_weight += w
-        flaggery.add_subject(i, w)
+        weight = (i % 5) + 1
+        total_weight += weight
+        flaggery.add_subject(i, weight)
     flaggery.increase_buckets(10)
 
     with pytest.raises(exceptions.FeatureNotFound):
@@ -274,10 +274,10 @@ def test_add_subject_to_group(flaggery):
     flaggery.add_subject_to_group(42, "family")
 
     with flaggery.get_subject(42) as sub:
-        assert set([grp.name for grp in sub.groups]) == {"friends", "family"}
+        assert {grp.name for grp in sub.groups} == {"friends", "family"}
 
     with flaggery.get_group("friends") as grp:
-        assert set([sub.id for sub in grp.subjects]) == {42, 13}
+        assert {sub.id for sub in grp.subjects} == {42, 13}
 
 
 def test_add_group_override(flaggery):
@@ -385,5 +385,3 @@ def test_add_abtest(flaggery):
         for grp in test.groups:
             assert abs(grp.proportion - grp.weight / total_weight) < 0.01
             assert len([b for b in grp.buckets if b.weight == 0.0]) == grp.proportion * 10
-
-# TODO: test get_subject_variants with EVERYTHING

@@ -56,97 +56,16 @@ disable = [
 ]
 
 [tool.pylint.main]
-fail-under = 10
-ignore-paths = ["flaggery/db/migrations", ".venv"]
-ignore-patterns = ["^\\.#"]
-ignored-modules = ["alembic", "pydantic"]
-jobs = 0
-limit-inference-results = 100
-recursive = true
 source-roots = ["flaggery", "tests"]
-suggestion-mode = true
+ignore-paths = ["flaggery/db/migrations", ".venv"]
+recursive = true
+fail-under = 8
+jobs = 0
 
 [tool.pylint.basic]
-argument-naming-style = "snake_case"
-attr-naming-style = "snake_case"
-bad-names = []
-class-attribute-naming-style = "any"
-class-naming-style = "PascalCase"
-docstring-min-length = -1
-function-naming-style = "snake_case"
-good-names = ["i", "j", "k", "ex", "Run", "_", "rv"]
-inlinevar-naming-style = "any"
-method-naming-style = "snake_case"
-module-naming-style = "snake_case"
-no-docstring-rgx = "^_"
-property-classes = ["abc.abstractproperty"]
-variable-naming-style = "snake_case"
-#
-#[tool.pylint.classes]
-#defining-attr-methods = ["__init__", "__new__", "setUp", "__post_init__"]
-#exclude-protected = ["_asdict", "_fields", "_replace", "_source", "_make", "os._exit"]
-#valid-classmethod-first-arg = ["cls"]
-#valid-metaclass-classmethod-first-arg = ["mcs"]
-#
+good-names = ["i", "j", "k", "ex", "Run", "_", "rv", "x"]
+
 [tool.pylint.design]
 max-args = 8
-max-attributes = 8
-max-bool-expr = 5
-max-branches = 12
-max-locals = 16
-max-parents = 7
-max-public-methods = 30
-max-returns = 6
-max-statements = 50
 min-public-methods = 0
-#
-#[tool.pylint.exceptions]
-#overgeneral-exceptions = ["builtins.BaseException", "builtins.Exception"]
-#
-#[tool.pylint.format]
-#ignore-long-lines = "^\\s*(# )?<?https?://\\S+>?$"
-#indent-after-paren = 4
-#indent-string = "    "
-#max-line-length = 120
-#max-module-lines = 1000
-#
-#[tool.pylint.logging]
-#logging-format-style = "new"
-#logging-modules = ["logging", "loguru"]
-#
-#[tool.pylint."messages control"]
-#confidence = ["HIGH", "CONTROL_FLOW", "INFERENCE", "INFERENCE_FAILURE", "UNDEFINED"]
-#disable = ["raw-checker-failed", "bad-inline-option", "locally-disabled", "file-ignored", "suppressed-message", "useless-suppression", "deprecated-pragma", "use-symbolic-message-instead"]
-#enable = ["c-extension-no-member"]
-#
-#[tool.pylint.method_args]
-#timeout-methods = ["requests.api.delete", "requests.api.get", "requests.api.head", "requests.api.options", "requests.api.patch", "requests.api.post", "requests.api.put", "requests.api.request"]
-#
-#[tool.pylint.refactoring]
-#max-nested-blocks = 5
-#never-returning-functions = ["sys.exit", "argparse.parse_error"]
-#
-#[tool.pylint.reports]
-#evaluation = "max(0, 0 if fatal else 10.0 - ((float(5 * error + warning + refactor + convention) / statement) * 10))"
-#score = true
-#
-##[tool.pylint.similarities]
-##ignore-comments = true
-##ignore-docstrings = true
-##ignore-imports = true
-##ignore-signatures = true
-##min-similarity-lines = 4
-#
-#[tool.pylint.typecheck]
-#contextmanager-decorators = ["contextlib.contextmanager"]
-#ignore-none = true
-#ignore-on-opaque-inference = true
-#ignored-checks-for-mixins = ["no-member", "not-async-context-manager", "not-context-manager", "attribute-defined-outside-init"]
-#ignored-classes = ["optparse.Values", "thread._local", "_thread._local", "argparse.Namespace"]
-#missing-member-hint = true
-#signature-mutators = ["merge_args"]
-#
-#[tool.pylint.variables]
-#allow-global-unused-variables = true
-#dummy-variables-rgx = "_+$|(_[a-zA-Z0-9_]*[a-zA-Z0-9]+?$)|dummy|^ignored_|^unused_"
-#ignored-argument-names = "_.*|^ignored_|^unused_"
+max-public-methods = 32

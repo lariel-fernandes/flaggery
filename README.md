@@ -1,3 +1,4 @@
+![pylint](http://lariel.fernandes.gitlab.io/pylint.svg)
 
 # Flaggery
 

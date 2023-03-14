@@ -23,6 +23,6 @@ def test_partition_by_weight(proportions: List[float], elements: List[Tuple[int,
     total_weight = sum(weight_lookup.values())
     assignments = utils.partition_by_weight(proportions, elements)
     for element_ids, expected_proportion in zip(assignments, proportions):
-        actual_proportion = sum([weight_lookup.pop(e_id) for e_id in element_ids]) / total_weight
+        actual_proportion = sum((weight_lookup.pop(e_id) for e_id in element_ids)) / total_weight
         assert abs(expected_proportion - actual_proportion) < 0.05
     assert len(weight_lookup) == 0

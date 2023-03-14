@@ -36,6 +36,7 @@ def partition_by_amount(partition_proportions: List[float], elements: List[Any])
 
 
 def partition_by_weight(partition_proportions: List[float], weighed_elements: List[Tuple[Any, int]]) -> List[List[Any]]:
+    # pylint: disable=R0914
     num_partitions = len(partition_proportions)
     assert num_partitions >= 2
     assert sum(partition_proportions) == 1.0

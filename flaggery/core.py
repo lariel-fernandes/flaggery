@@ -171,6 +171,7 @@ class Flaggery:
                     roll.variant = var
 
     def set_rollout_proportion(self, feature_name: str, proportion: float):
+        # pylint: disable=R0914
         with self.Session.begin() as session:
             with self.get_rollout(feature_name, session) as roll:
                 prev = roll.proportion

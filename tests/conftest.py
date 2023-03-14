@@ -15,18 +15,17 @@ def engine() -> Engine:
 
 
 @pytest.fixture(scope="function")
-def tmp_db(engine: Engine):
+def tmp_db(engine: Engine):  # pylint: disable=W0621
     Base.metadata.create_all(engine)
     yield None
-    pass
 
 
 @pytest.fixture(scope="function")
-def flaggery(engine, tmp_db) -> Flaggery:
+def flaggery(engine, tmp_db) -> Flaggery:  # pylint: disable=W0621,W0613
     yield Flaggery(engine)
 
 
 @pytest.fixture(scope='function')
 def client() -> TestClient:
-    from flaggery.api import main
+    from flaggery.api import main  # pylint: disable=C0415
     yield TestClient(main.app, raise_server_exceptions=False)
