@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import List
 
 
 class FailedToLoadPlugin(Exception):
@@ -59,6 +60,14 @@ class FeatureExists(Exception):
 
 class FeatureNotFound(Exception):
     pass
+
+
+class FeatureHasChildren(Exception):
+    def __init__(self, feature_name: str, variant_names: List[str]):
+        super().__init__(
+            f"Cannot remove feature '{feature_name}' with child variant(s) "
+            + ", ".join([f"'{v}'" for v in variant_names])
+        )
 
 
 class VariantExists(Exception):

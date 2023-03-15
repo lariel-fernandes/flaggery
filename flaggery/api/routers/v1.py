@@ -51,6 +51,13 @@ def add_feature(feature: str, flaggery: Flaggery = Depends(get_flaggery)):
 
 
 @admin_route(router)
+@router.delete("/features/{feature}", response_model=models.Ok, status_code=status.HTTP_200_OK)
+def delete_feature(feature: str, flaggery: Flaggery = Depends(get_flaggery)):
+    flaggery.rm_feature(feature)
+    return models.Ok()
+
+
+@admin_route(router)
 @router.post("/features/{feature}/disabling_variant", response_model=models.Ok, status_code=status.HTTP_201_CREATED)
 def add_disabling_variant(feature: str, make_default: bool = False, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_disabling_variant(feature, make_default=make_default)

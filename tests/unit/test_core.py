@@ -73,6 +73,20 @@ def test_add_feature(flaggery):
         flaggery.add_feature("foobar")
 
 
+def test_rm_feature(flaggery):
+    with pytest.raises(exceptions.FeatureNotFound):
+        flaggery.rm_feature("foobar")
+
+    flaggery.add_feature("foobar")
+    flaggery.rm_feature("foobar")
+
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("A", "foobar")
+
+    with pytest.raises(exceptions.FeatureHasChildren):
+        flaggery.rm_feature("foobar")
+
+
 def test_add_variant(flaggery):
     with pytest.raises(exceptions.FeatureNotFound):
         flaggery.add_variant("A", "foobar")

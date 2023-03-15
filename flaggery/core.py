@@ -154,6 +154,13 @@ class Flaggery:
         except IntegrityError as cause:
             raise exc.FeatureExists(name) from cause
 
+    def rm_feature(self, name: str):
+        with self.Session.begin() as session:
+            with self.get_feature(name, session) as feat:
+                if variants := feat.variants:
+                    raise exc.FeatureHasChildren(name, [v.name for v in variants])
+                session.delete(feat)
+
     def add_disabling_variant(self, feature_name: str, make_default: bool = False):
         self.add_variant("__DISABLE__", feature_name, make_default, disable=True)
 
