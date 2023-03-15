@@ -93,8 +93,7 @@ class VariantIsUsed(Exception):
     @classmethod
     def in_abtest(cls, variant: str, feature: str, test: str):
         return cls(
-            f"Cannot remove variant '{variant}' of feature '{feature}' used in the ab-test '{test}'",
-            cls.Reason.AB_TEST
+            f"Cannot remove variant '{variant}' of feature '{feature}' used in the ab-test '{test}'", cls.Reason.AB_TEST
         )
 
     @classmethod
@@ -105,7 +104,7 @@ class VariantIsUsed(Exception):
     def in_group(cls, variant: str, feature: str, group: str):
         return cls(
             f"Cannot remove variant '{variant}' of feature '{feature}' set as override in group '{group}'",
-            cls.Reason.GROUP
+            cls.Reason.GROUP,
         )
 
     @classmethod

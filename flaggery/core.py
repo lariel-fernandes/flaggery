@@ -187,7 +187,9 @@ class Flaggery:
                     raise exc.VariantIsUsed.as_default(variant_name, feature_name)
                 if test_groups := var.test_groups:
                     raise exc.VariantIsUsed.in_abtest(variant_name, feature_name, test_groups[0].test.name)
-                if (roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first()) and roll.variant == var:
+                if (
+                    roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first()
+                ) and roll.variant == var:
                     raise exc.VariantIsUsed.in_rollout(variant_name, feature_name)
                 if group := session.query(Group).filter(Group.variants.any(variant_id=var.id)).first():
                     raise exc.VariantIsUsed.in_group(variant_name, feature_name, group.name)
