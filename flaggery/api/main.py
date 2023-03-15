@@ -1,6 +1,7 @@
 from importlib.metadata import metadata
 
 from fastapi import FastAPI
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from flaggery.api.exceptions import setup_exception_handlers
 from flaggery.api.routers import v1
@@ -20,5 +21,8 @@ app = FastAPI(
 )
 
 app.include_router(v1.router)
+
+if config.enable_prometheus:
+    Instrumentator().instrument(app).expose(app)
 
 setup_exception_handlers(app)
