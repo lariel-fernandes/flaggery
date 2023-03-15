@@ -52,7 +52,7 @@ test:
     paths: [.htmlcov, public/coverage.svg]
   only: [branches]
 
-pylint:
+lint:
   stage: test
   script:
     - source .venv/bin/activate
@@ -63,7 +63,7 @@ pylint:
     - anybadge --value=$score --file=public/pipeline.svg pylint
   artifacts:
     paths:
-      - public/pipeline.svg
+      - public/pylint.svg
 
 build-and-publish:
   stage: publish
