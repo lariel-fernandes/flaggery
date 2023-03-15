@@ -82,7 +82,14 @@ def test_add_variant(client: TestClient):
 
 
 def test_rm_variant(client: TestClient):
-    pass
+    rv = client.delete("/v1/features/foobar/variants/xyz")
+    assert rv.json()["exception"]["name"] == exc.VariantNotFound.__name__
+    assert rv.status_code == 404
+
+    client.post("/v1/features/foobar/variants/xyz")
+
+    rv = client.delete("/v1/features/foobar/variants/xyz")
+    assert rv.json() == {"success": True}
 
 
 def test_set_default_variant(client: TestClient):

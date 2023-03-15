@@ -64,6 +64,8 @@ def setup_exception_handlers(app: FastAPI):
             exc.InvalidRolloutProportion,
             exc.SubjectAlreadyInGroup,
             exc.SubjectNotInGroup,
+            exc.FeatureHasChildren,
+            exc.VariantIsUsed,
         },
         status.HTTP_500_INTERNAL_SERVER_ERROR: {exc.NoBuckets, exc.FailedToAddBucket, exc.FailedToLoadPlugin},
     }.items():

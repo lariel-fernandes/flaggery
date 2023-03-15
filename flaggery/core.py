@@ -191,7 +191,7 @@ class Flaggery:
                     roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first()
                 ) and roll.variant == var:
                     raise exc.VariantIsUsed.in_rollout(variant_name, feature_name)
-                if group := session.query(Group).filter(Group.variants.any(variant_id=var.id)).first():
+                if group := session.query(Group).filter(Group.variants.any(id=var.id)).first():
                     raise exc.VariantIsUsed.in_group(variant_name, feature_name, group.name)
                 session.delete(var)
 

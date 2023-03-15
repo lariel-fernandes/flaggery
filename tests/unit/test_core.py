@@ -138,7 +138,41 @@ def test_add_disabling_variant(flaggery):
 
 
 def test_rm_variant(flaggery):
-    pass
+    with pytest.raises(exceptions.FeatureNotFound):
+        flaggery.rm_variant("A", "foobar")
+
+    flaggery.add_feature("foobar")
+
+    with pytest.raises(exceptions.VariantNotFound):
+        flaggery.rm_variant("A", "foobar")
+
+    flaggery.add_variant("A", "foobar")
+    flaggery.rm_variant("A", "foobar")
+
+    flaggery.add_variant("A", "foobar", make_default=True)
+    with pytest.raises(exceptions.VariantIsUsed) as e:
+        flaggery.rm_variant("A", "foobar")
+    assert e.value.reason == exceptions.VariantIsUsed.Reason.DEFAULT
+
+    flaggery.add_disabling_variant("foobar", make_default=True)
+    flaggery.add_rollout("A", "foobar")
+    with pytest.raises(exceptions.VariantIsUsed) as e:
+        flaggery.rm_variant("A", "foobar")
+    assert e.value.reason == exceptions.VariantIsUsed.Reason.ROLLOUT
+    flaggery.set_rollout_variant("__DISABLE__", "foobar")
+
+    flaggery.add_group("friends")
+    flaggery.add_group_override("friends", "foobar", "A")
+    with pytest.raises(exceptions.VariantIsUsed) as e:
+        flaggery.rm_variant("A", "foobar")
+    assert e.value.reason == exceptions.VariantIsUsed.Reason.GROUP
+    flaggery.rm_group("friends")
+
+    groups = {"control": {"foobar": "__DISABLE__"}, "g1": {"foobar": "A"}}
+    flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.5])
+    with pytest.raises(exceptions.VariantIsUsed) as e:
+        flaggery.rm_variant("A", "foobar")
+    assert e.value.reason == exceptions.VariantIsUsed.Reason.AB_TEST
 
 
 def test_get_feature(flaggery):
