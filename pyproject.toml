@@ -61,7 +61,6 @@ disable = [
     "C0114",  # module docstring
     "C0115",  # class docstring
     "C0116",  # method/function docstring
-    "R1735",  # dict-literal
     "E1101",  # no member (sqlalchemy.sessionmaker)
 ]
 

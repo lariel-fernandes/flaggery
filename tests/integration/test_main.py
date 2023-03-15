@@ -206,14 +206,14 @@ def test_get_subject_flags(client: TestClient):
 def test_add_ab_test(client: TestClient):
     rv = client.post(
         "/v1/abtests",
-        json=dict(
-            name="t1",
-            start=next_year(4, 1).strftime("%Y-%m-%d"),
-            end=next_year(4, 12).strftime("%Y-%m-%d"),
-            groups=[
-                dict(name="control", proportion=0.8, variants=dict(foobar="__DISABLE__")),
-                dict(name="exp", proportion=0.2, variants=dict(foobar="abc")),
+        json={
+            "name": "t1",
+            "start": next_year(4, 1).strftime("%Y-%m-%d"),
+            "end": next_year(4, 12).strftime("%Y-%m-%d"),
+            "groups": [
+                {"name": "control", "proportion": 0.8, "variants": {"foobar": "__DISABLE__"}},
+                {"name": "exp", "proportion": 0.2, "variants": {"foobar": "abc"}},
             ],
-        ),
+        },
     )
     assert rv.json() == {"success": True}

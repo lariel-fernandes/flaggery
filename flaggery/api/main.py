@@ -13,8 +13,8 @@ meta = metadata("flaggery")
 app = FastAPI(
     title=meta["name"].capitalize(),
     description=meta["summary"],
-    contact=dict(name="Homepage", url=meta["home-page"]),
-    license_info=dict(name="License: " + meta["license"], url="https://spdx.org/licenses/CDDL-1.1.html"),
+    contact={"name": "Homepage", "url": meta["home-page"]},
+    license_info={"name": "License: " + meta["license"], "url": "https://spdx.org/licenses/CDDL-1.1.html"},
     version=meta["version"],
     debug=False,
 )
