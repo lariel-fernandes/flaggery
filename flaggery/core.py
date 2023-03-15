@@ -14,7 +14,6 @@ from flaggery.db.models import Bucket, Subject, Rollout, Feature, Variant, Group
 
 
 class Flaggery:
-
     def __init__(self, engine: Engine):
         self.engine = engine
         self.Session = sessionmaker(engine)  # pylint: disable=C0103
@@ -62,10 +61,12 @@ class Flaggery:
     @contextmanager
     def get_variant(self, variant_name: str, feature_name: str, session: Optional[Session] = None) -> Variant:
         with self._get_or_create_session(session) as _session:
-            if var := _session.query(Variant) \
-                    .filter(Variant.name == variant_name) \
-                    .filter(Variant.feature.has(name=feature_name)) \
-                    .first():
+            if (
+                var := _session.query(Variant)
+                .filter(Variant.name == variant_name)
+                .filter(Variant.feature.has(name=feature_name))
+                .first()
+            ):
                 yield var
             elif _session.query(Feature).filter(Feature.name == feature_name).first():
                 raise exc.VariantNotFound(variant_name, feature_name)
@@ -96,7 +97,7 @@ class Flaggery:
                 defaults = session.query(Feature).filter(Feature.default_variant_id.is_not(None)).all()
                 return utils.append_dicts(
                     {feat.name: feat.default_variant.name for feat in defaults},
-                    {feat.name: var.name for feat, var in sub.variant_map.items()}
+                    {feat.name: var.name for feat, var in sub.variant_map.items()},
                 )
 
     def add_subject(self, sub_id: int, weight: int) -> int:
@@ -118,7 +119,7 @@ class Flaggery:
             next_id = session.query(func.max(Bucket.id) + 1).first()[0] or 1  # pylint: disable=E1102
             buckets = [Bucket(id=i) for i in range(next_id, next_id + amount)]
             for roll in session.query(Rollout).all():
-                active = buckets if roll.proportion >= 1.0 else buckets[:math.floor(roll.proportion * amount)]
+                active = buckets if roll.proportion >= 1.0 else buckets[: math.floor(roll.proportion * amount)]
                 roll.buckets += active
             session.add_all(buckets)
             return [b.id for b in buckets]
@@ -199,7 +200,7 @@ class Flaggery:
                     if diff_null_bucks > 0:
                         roll.buckets += null_bucks_out[:diff_null_bucks]
                     if diff_null_bucks < 0:
-                        for null_buck in null_bucks_in[:abs(diff_null_bucks)]:
+                        for null_buck in null_bucks_in[: abs(diff_null_bucks)]:
                             roll.buckets.remove(null_buck)
 
     def add_group(self, group_name: str):
@@ -235,7 +236,7 @@ class Flaggery:
         start: datetime,
         end: datetime,
         groups: Dict[str, Dict[str, str]],
-        proportions: Optional[List[float]] = None
+        proportions: Optional[List[float]] = None,
     ):
         # pylint: disable=R0912,R0914
         if len(groups) < 2:
@@ -287,7 +288,7 @@ class Flaggery:
                 bucks = session.query(Bucket).filter(Bucket.weight > 0.0).order_by(Bucket.weight).all()
                 assignments = utils.partition_by_weight(
                     partition_proportions=[grp.proportion for grp in test.groups],
-                    weighed_elements=[(b, b.weight) for b in bucks]
+                    weighed_elements=[(b, b.weight) for b in bucks],
                 )
                 for grp, assigned_buckets in zip(test.groups, assignments):
                     grp.buckets = assigned_buckets
@@ -295,8 +296,7 @@ class Flaggery:
                 # Assign empty buckets
                 null_bucks = session.query(Bucket).filter(Bucket.weight == 0.0).all()
                 null_assignments = utils.partition_by_amount(
-                    partition_proportions=[grp.proportion for grp in test.groups],
-                    elements=null_bucks
+                    partition_proportions=[grp.proportion for grp in test.groups], elements=null_bucks
                 )
                 for grp, assigned_null_buckets in zip(test.groups, null_assignments):
                     grp.buckets += assigned_null_buckets

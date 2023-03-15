@@ -104,8 +104,11 @@ def test_add_rollout(client: TestClient):
 def test_get_rollout(client: TestClient):
     rv = client.get("/v1/features/foobar/rollout")
     assert rv.json() == {
-        "feature": "foobar", "variant": "__DISABLE__",
-        "proportion": 0.0, "effective_weight": 0, "buckets": []
+        "feature": "foobar",
+        "variant": "__DISABLE__",
+        "proportion": 0.0,
+        "effective_weight": 0,
+        "buckets": [],
     }
 
     rv = client.get("/v1/features/curry/rollout")
@@ -201,13 +204,16 @@ def test_get_subject_flags(client: TestClient):
 
 
 def test_add_ab_test(client: TestClient):
-    rv = client.post("/v1/abtests", json=dict(
-        name="t1",
-        start=next_year(4, 1).strftime("%Y-%m-%d"),
-        end=next_year(4, 12).strftime("%Y-%m-%d"),
-        groups=[
-            dict(name="control", proportion=0.8, variants=dict(foobar="__DISABLE__")),
-            dict(name="exp", proportion=0.2, variants=dict(foobar="abc"))
-        ]
-    ))
+    rv = client.post(
+        "/v1/abtests",
+        json=dict(
+            name="t1",
+            start=next_year(4, 1).strftime("%Y-%m-%d"),
+            end=next_year(4, 12).strftime("%Y-%m-%d"),
+            groups=[
+                dict(name="control", proportion=0.8, variants=dict(foobar="__DISABLE__")),
+                dict(name="exp", proportion=0.2, variants=dict(foobar="abc")),
+            ],
+        ),
+    )
     assert rv.json() == {"success": True}

@@ -8,21 +8,15 @@ from flaggery.api.settings import Settings
 
 config = Settings()
 
-meta = metadata('flaggery')
+meta = metadata("flaggery")
 
 app = FastAPI(
-    title=meta['name'].capitalize(),
-    description=meta['summary'],
-    contact=dict(
-        name="Homepage",
-        url=meta['home-page']
-    ),
-    license_info=dict(
-        name="License: " + meta['license'],
-        url="https://spdx.org/licenses/CDDL-1.1.html"
-    ),
-    version=meta['version'],
-    debug=False
+    title=meta["name"].capitalize(),
+    description=meta["summary"],
+    contact=dict(name="Homepage", url=meta["home-page"]),
+    license_info=dict(name="License: " + meta["license"], url="https://spdx.org/licenses/CDDL-1.1.html"),
+    version=meta["version"],
+    debug=False,
 )
 
 app.include_router(v1.router)

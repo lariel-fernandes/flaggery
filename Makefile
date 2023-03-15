@@ -1,4 +1,9 @@
 
+format:
+	black \
+	 --line-length 120 \
+	 --exclude "flaggery/db/migrations|.venv" .
+
 test-integration:
 	docker run -d --rm --name psql \
       -e POSTGRES_DB=flaggery \

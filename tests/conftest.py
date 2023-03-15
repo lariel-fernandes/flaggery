@@ -10,7 +10,7 @@ from flaggery.db.models import Base
 
 @pytest.fixture(scope="function")
 def engine() -> Engine:
-    url = os.environ.get('FLAGGERY_TEST_DB_URL', 'sqlite:///:memory:')
+    url = os.environ.get("FLAGGERY_TEST_DB_URL", "sqlite:///:memory:")
     return create_engine(url)
 
 
@@ -25,7 +25,8 @@ def flaggery(engine, tmp_db) -> Flaggery:  # pylint: disable=W0621,W0613
     yield Flaggery(engine)
 
 
-@pytest.fixture(scope='function')
+@pytest.fixture(scope="function")
 def client() -> TestClient:
     from flaggery.api import main  # pylint: disable=C0415
+
     yield TestClient(main.app, raise_server_exceptions=False)

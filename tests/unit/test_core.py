@@ -298,7 +298,7 @@ def test_add_group_override(flaggery):
     flaggery.add_group_override("friends", "foobar", "A")
 
     with flaggery.get_group("friends") as grp:
-        assert {v.feature.name: v.name for v in grp.variants} == {'foobar': 'A'}
+        assert {v.feature.name: v.name for v in grp.variants} == {"foobar": "A"}
 
 
 def test_rm_group(flaggery):
@@ -330,9 +330,9 @@ def test_add_abtest(flaggery):
     flaggery.increase_buckets(10)
 
     groups = {
-        'control': {'foobar': '__DISABLE__'},
-        'g1': {'foobar': 'A', 'curry': '__DISABLE__'},
-        'g2': {'foobar': 'B', 'curry': 'default'},
+        "control": {"foobar": "__DISABLE__"},
+        "g1": {"foobar": "A", "curry": "__DISABLE__"},
+        "g2": {"foobar": "B", "curry": "default"},
     }
 
     with pytest.raises(exceptions.FeatureNotFound):
@@ -365,7 +365,7 @@ def test_add_abtest(flaggery):
     with pytest.raises(exceptions.ValidationError):
         flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.3, 0.2])
 
-    groups['control']['curry'] = '__DISABLE__'
+    groups["control"]["curry"] = "__DISABLE__"
 
     with pytest.raises(exceptions.ValidationError):
         flaggery.add_abtest("t1", datetime(2022, 4, 1), datetime(2022, 4, 12), groups, [0.5, 0.3, 0.2])

@@ -17,73 +17,80 @@ from flaggery.exceptions import ValidationError, InvalidRolloutProportion
 Base = declarative_base()
 
 BucketRollout = Table(
-    'bucket_rollouts', Base.metadata,
-    Column('bucket_id', Integer, ForeignKey('buckets.id')),
-    Column('rollout_id', Integer, ForeignKey('rollouts.id'))
+    "bucket_rollouts",
+    Base.metadata,
+    Column("bucket_id", Integer, ForeignKey("buckets.id")),
+    Column("rollout_id", Integer, ForeignKey("rollouts.id")),
 )
 
 BucketTest = Table(
-    'bucket_tests', Base.metadata,
-    Column('bucket_id', Integer, ForeignKey('buckets.id')),
-    Column('group_id', Integer),
-    Column('test_id', Integer),
-    ForeignKeyConstraint(['group_id', 'test_id'], ['abtest_groups.id', 'abtest_groups.test_id']),
-    UniqueConstraint('bucket_id', 'test_id', name='_bucket_has_only_one_group_in_each_test', info={'FOO': 'BAR'}),
+    "bucket_tests",
+    Base.metadata,
+    Column("bucket_id", Integer, ForeignKey("buckets.id")),
+    Column("group_id", Integer),
+    Column("test_id", Integer),
+    ForeignKeyConstraint(["group_id", "test_id"], ["abtest_groups.id", "abtest_groups.test_id"]),
+    UniqueConstraint("bucket_id", "test_id", name="_bucket_has_only_one_group_in_each_test", info={"FOO": "BAR"}),
 )
 
 SubjectGroup = Table(
-    'subject_groups', Base.metadata,
-    Column('subject_id', Integer, ForeignKey('subjects.id')),
-    Column('group_id', Integer, ForeignKey('groups.id')),
+    "subject_groups",
+    Base.metadata,
+    Column("subject_id", Integer, ForeignKey("subjects.id")),
+    Column("group_id", Integer, ForeignKey("groups.id")),
 )
 
 GroupOverrides = Table(
-    'group_overrides', Base.metadata,
-    Column('group_id', Integer, ForeignKey('groups.id')),
-    Column('feature_id', Integer),
-    Column('variant_id', Integer),
-    ForeignKeyConstraint(['feature_id', 'variant_id'], ['variants.feature_id', 'variants.id']),
-    UniqueConstraint('group_id', 'feature_id', name='_group_override_feature_unique'),
+    "group_overrides",
+    Base.metadata,
+    Column("group_id", Integer, ForeignKey("groups.id")),
+    Column("feature_id", Integer),
+    Column("variant_id", Integer),
+    ForeignKeyConstraint(["feature_id", "variant_id"], ["variants.feature_id", "variants.id"]),
+    UniqueConstraint("group_id", "feature_id", name="_group_override_feature_unique"),
 )
 
 AbTestGroupOverrides = Table(
-    'abtest_group_overrides', Base.metadata,
-    Column('group_id', Integer, ForeignKey("abtest_groups.id")),
-    Column('feature_id', Integer, nullable=False),
-    Column('variant_id', Integer, nullable=False),
-    ForeignKeyConstraint(['feature_id', 'variant_id'], ['variants.feature_id', 'variants.id']),
-    UniqueConstraint('group_id', 'feature_id', name='_test_group_unique_feature_override'),
+    "abtest_group_overrides",
+    Base.metadata,
+    Column("group_id", Integer, ForeignKey("abtest_groups.id")),
+    Column("feature_id", Integer, nullable=False),
+    Column("variant_id", Integer, nullable=False),
+    ForeignKeyConstraint(["feature_id", "variant_id"], ["variants.feature_id", "variants.id"]),
+    UniqueConstraint("group_id", "feature_id", name="_test_group_unique_feature_override"),
 )
 
 
 class Variant(Base):
-    __tablename__ = 'variants'
+    __tablename__ = "variants"
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, nullable=False)
-    feature_id = Column(Integer, ForeignKey('features.id'), nullable=False)
-    feature = relationship("Feature", back_populates="variants", foreign_keys=[feature_id])#, remote_side=[Feature.id])
+    feature_id = Column(Integer, ForeignKey("features.id"), nullable=False)
+    feature = relationship(
+        "Feature", back_populates="variants", foreign_keys=[feature_id]
+    )  # , remote_side=[Feature.id])
     disable = Column(Boolean, default=False, nullable=False)
     test_groups = relationship("AbTestGroup", uselist=True, secondary=AbTestGroupOverrides, viewonly=True)
     __table_args__ = (
-        UniqueConstraint('feature_id', 'name', name='_feature_variant_unique'),
-        UniqueConstraint('id', 'feature_id', name='_feature_variant_unique_ids'),
+        UniqueConstraint("feature_id", "name", name="_feature_variant_unique"),
+        UniqueConstraint("id", "feature_id", name="_feature_variant_unique_ids"),
     )
 
     @validates("name")
     def validate_name(self, _, value):
-        if self.disable and value != '__DISABLE__':
+        if self.disable and value != "__DISABLE__":
             raise ValidationError("Disabling variant must be named '__DISABLE__'")
-        if not self.disable and value == '__DISABLE__':
+        if not self.disable and value == "__DISABLE__":
             raise ValidationError(f"Variant name is reserved: {value}")
         return value
 
-    @validates('feature_id')
+    @validates("feature_id")
     def validate_feature_id(self, _, value):
         if self.feature_id and self.feature_id != value:
             raise ValidationError("Parent feature of variant cannot be changed")
         return value
 
-    @validates('disable')
+    @validates("disable")
     def validate_disable(self, _, value):
         if self.disable and not value:
             raise ValidationError(
@@ -101,28 +108,28 @@ class Variant(Base):
 
 
 class Feature(Base):
-    __tablename__ = 'features'
+    __tablename__ = "features"
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, unique=True, nullable=False)
-    default_variant_id = Column(Integer, ForeignKey('variants.id'), nullable=True)
+    default_variant_id = Column(Integer, ForeignKey("variants.id"), nullable=True)
     default_variant = relationship("Variant", foreign_keys=[default_variant_id], post_update=True)
     variants = relationship("Variant", back_populates="feature", foreign_keys=[Variant.feature_id])
-    __table_args__ = (
-        ForeignKeyConstraint(['id', 'default_variant_id'], ['variants.feature_id', 'variants.id']),
-    )
+    __table_args__ = (ForeignKeyConstraint(["id", "default_variant_id"], ["variants.feature_id", "variants.id"]),)
 
     def __repr__(self):
-        return f"Feature({self.name}, "\
-               f"default_variant={None if self.default_variant_id is None else self.default_variant.name})"
+        return (
+            f"Feature({self.name}, "
+            f"default_variant={None if self.default_variant_id is None else self.default_variant.name})"
+        )
 
 
 class Subject(Base):
-    __tablename__ = 'subjects'
+    __tablename__ = "subjects"
     id = Column(Integer, primary_key=True, unique=True)
     weight = Column(Integer, nullable=False, default=1)
-    bucket_id = Column(Integer, ForeignKey('buckets.id'), nullable=False)
+    bucket_id = Column(Integer, ForeignKey("buckets.id"), nullable=False)
     bucket = relationship("Bucket", back_populates="subjects")
-    groups = relationship("Group", secondary=SubjectGroup, back_populates='subjects')
+    groups = relationship("Group", secondary=SubjectGroup, back_populates="subjects")
 
     @validates("weight")
     def validate_weight(self, _, value):
@@ -132,20 +139,17 @@ class Subject(Base):
 
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
-        return utils.append_dicts(
-            self.bucket.variant_map,
-            *[grp.variant_map for grp in self.groups]
-        )
+        return utils.append_dicts(self.bucket.variant_map, *[grp.variant_map for grp in self.groups])
 
     def __repr__(self):
         return f"Subject({self.id}, weight={self.weight})"
 
 
 class Bucket(Base):
-    __tablename__ = 'buckets'
+    __tablename__ = "buckets"
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
-    rollouts = relationship("Rollout", secondary=BucketRollout, back_populates='buckets')
-    abgroups = relationship("AbTestGroup", secondary=BucketTest, back_populates='buckets')
+    rollouts = relationship("Rollout", secondary=BucketRollout, back_populates="buckets")
+    abgroups = relationship("AbTestGroup", secondary=BucketTest, back_populates="buckets")
     subjects = relationship("Subject", back_populates="bucket")
     weights = association_proxy("subjects", "weight")
 
@@ -156,8 +160,9 @@ class Bucket(Base):
     @classmethod
     @weight.inplace.expression
     def _weight_expr(cls):
-        return select(func.coalesce(func.sum(Subject.weight), 0))\
-            .where(Subject.bucket_id == cls.id).scalar_subquery()  # pylint: disable=E1102
+        return (
+            select(func.coalesce(func.sum(Subject.weight), 0)).where(Subject.bucket_id == cls.id).scalar_subquery()
+        )  # pylint: disable=E1102
 
     @property
     def variant_map(self) -> Dict[Feature, Variant]:
@@ -171,17 +176,17 @@ class Bucket(Base):
 
 
 class Rollout(Base):
-    __tablename__ = 'rollouts'
+    __tablename__ = "rollouts"
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
-    feature_id = Column(Integer, ForeignKey('features.id'), unique=True, nullable=False)
+    feature_id = Column(Integer, ForeignKey("features.id"), unique=True, nullable=False)
     feature = relationship("Feature", viewonly=True)
     variant_id = Column(Integer, nullable=False)
     variant = relationship("Variant")
     proportion = Column(Float, nullable=False, default=0.0)
-    buckets = relationship("Bucket", secondary=BucketRollout, back_populates='rollouts')
+    buckets = relationship("Bucket", secondary=BucketRollout, back_populates="rollouts")
     __table_args__ = (
-        ForeignKeyConstraint(['feature_id', 'variant_id'], ['variants.feature_id', 'variants.id']),
-        UniqueConstraint('feature_id', name="_only_one_rollout_per_feature")
+        ForeignKeyConstraint(["feature_id", "variant_id"], ["variants.feature_id", "variants.id"]),
+        UniqueConstraint("feature_id", name="_only_one_rollout_per_feature"),
     )
 
     @validates("proportion")
@@ -207,10 +212,10 @@ class Rollout(Base):
 
 
 class Group(Base):
-    __tablename__ = 'groups'
+    __tablename__ = "groups"
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, unique=True, nullable=False)
-    subjects = relationship("Subject", secondary=SubjectGroup, back_populates='groups')
+    subjects = relationship("Subject", secondary=SubjectGroup, back_populates="groups")
     variants = relationship("Variant", secondary=GroupOverrides)
 
     @property
@@ -228,18 +233,18 @@ class Group(Base):
 
 
 class AbTestGroup(Base):
-    __tablename__ = 'abtest_groups'
+    __tablename__ = "abtest_groups"
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, nullable=False)
     proportion = Column(Float, nullable=False)
-    test_id = Column(Integer, ForeignKey('abtests.id'), nullable=False)
-    test = relationship("AbTest", back_populates='groups')
+    test_id = Column(Integer, ForeignKey("abtests.id"), nullable=False)
+    test = relationship("AbTest", back_populates="groups")
     variants = relationship("Variant", secondary=AbTestGroupOverrides)
-    buckets = relationship("Bucket", secondary=BucketTest, back_populates='abgroups')
+    buckets = relationship("Bucket", secondary=BucketTest, back_populates="abgroups")
 
     __table_args__ = (
-        UniqueConstraint('test_id', 'name', name='_group_name_in_test_unique'),
-        UniqueConstraint('id', 'test_id', name='_test_group_unique_ids'),
+        UniqueConstraint("test_id", "name", name="_group_name_in_test_unique"),
+        UniqueConstraint("id", "test_id", name="_test_group_unique_ids"),
     )
 
     @property
@@ -259,10 +264,10 @@ class AbTestGroup(Base):
 
 
 class AbTest(Base):
-    __tablename__ = 'abtests'
+    __tablename__ = "abtests"
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, unique=True, nullable=False)
-    groups = relationship("AbTestGroup", back_populates='test')
+    groups = relationship("AbTestGroup", back_populates="test")
     start = Column(DateTime, nullable=False)
     end = Column(DateTime, nullable=False)
 
@@ -285,10 +290,9 @@ class AbTest(Base):
     @classmethod
     @live.inplace.expression
     def _live_expr(cls):
-        return select(and_(
-            cls.start <= func.now(),  # pylint: disable=E1102
-            func.now() <= cls.end  # pylint: disable=E1102
-        )).scalar_subquery()
+        return select(
+            and_(cls.start <= func.now(), func.now() <= cls.end)  # pylint: disable=E1102  # pylint: disable=E1102
+        ).scalar_subquery()
 
     @property
     def affected_features(self) -> Set[Feature]:

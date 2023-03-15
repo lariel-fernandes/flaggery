@@ -11,26 +11,27 @@ from flaggery.api.common import StandaloneApplication, StubbedGunicornLogger, In
 def get_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--host", type=str, default='127.0.0.1',
+        "--host",
+        type=str,
+        default="127.0.0.1",
         help="The network address to listen on (default: 127.0.0.1). "
-             "Use 0.0.0.0 to bind to all addresses if you want to access the server from other machines."
+        "Use 0.0.0.0 to bind to all addresses if you want to access the server from other machines.",
+    )
+    parser.add_argument("--port", type=int, default=8080, help="The port to listen on (default: 8080)")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=multiprocessing.cpu_count(),
+        help="Number of worker processes to handle requests (default: cpu count)",
     )
     parser.add_argument(
-        "--port", type=int, default=8080,
-        help="The port to listen on (default: 8080)"
+        "--log-level",
+        type=str,
+        choices=["critical", "error", "warning", "info", "debug", "trace"],
+        default="info",
+        help="Log level (default: info)",
     )
-    parser.add_argument(
-        "--workers", type=int, default=multiprocessing.cpu_count(),
-        help=f"Number of worker processes to handle requests (default: {multiprocessing.cpu_count()})"
-    )
-    parser.add_argument(
-        "--log-level", type=str, choices=['critical', 'error', 'warning', 'info', 'debug', 'trace'], default='info',
-        help="Log level (default: info)"
-    )
-    parser.add_argument(
-        "--json-logs", action='store_true',
-        help="(Boolean flag) Serialize logs in json format"
-    )
+    parser.add_argument("--json-logs", action="store_true", help="(Boolean flag) Serialize logs in json format")
     return parser
 
 
@@ -70,8 +71,9 @@ def main():
         "logger_class": StubbedGunicornLogger,
     }
     from flaggery.api.main import app
+
     StandaloneApplication(app, options).run()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

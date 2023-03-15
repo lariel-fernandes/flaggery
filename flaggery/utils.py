@@ -30,7 +30,7 @@ def partition_by_amount(partition_proportions: List[float], elements: List[Any])
     assignments = [[] for _ in range(num_partitions)]
     pointer = 0
     for idx, tgt in enumerate(target_amounts):
-        assignments[idx] = elements[pointer:pointer + tgt]
+        assignments[idx] = elements[pointer : pointer + tgt]
         pointer += tgt
     return assignments
 
@@ -77,7 +77,7 @@ def find_plugin(
     group: str,
     name: str,
     exc_factory_none: Callable[[str, str], Exception],
-    exc_factory_multi: Callable[[str, str], Exception]
+    exc_factory_multi: Callable[[str, str], Exception],
 ):
     found = entry_points(group=group, name=name)
     if len(found) == 0:

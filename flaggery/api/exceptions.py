@@ -19,7 +19,6 @@ def format_exc(exception: Exception):
 
 
 def generic_handler(_: Request, exception: Exception, status_code=500):
-
     for code_attr in ["status_code", "code"]:
         if isinstance(code := getattr(exception, code_attr, None), int):
             status_code = code
@@ -28,7 +27,7 @@ def generic_handler(_: Request, exception: Exception, status_code=500):
     content = {"exception": format_exc(exception)}
 
     if cause := getattr(exception, "cause", None):
-        content['cause'] = format_exc(cause)
+        content["cause"] = format_exc(cause)
 
     return JSONResponse(status_code=status_code, content=content)
 
@@ -45,13 +44,27 @@ def setup_exception_handlers(app: FastAPI):
         app.exception_handler(exc_class)(generic_handler)
 
     for code, exc_classes in {
-        status.HTTP_404_NOT_FOUND: {exc.SubjectNotFound, exc.FeatureNotFound, exc.VariantNotFound,
-                                    exc.GroupNotFound, exc.AbTestNotFound, exc.RolloutNotFound,
-                                    exc.BucketNotFound},
-        status.HTTP_400_BAD_REQUEST: {exc.VariantExists, exc.AbTestExists, exc.GroupExists,
-                                      exc.SubjectExists, exc.FeatureExists, exc.RolloutExists,
-                                      exc.ValidationError, exc.InvalidRolloutProportion, exc.SubjectAlreadyInGroup},
-        status.HTTP_500_INTERNAL_SERVER_ERROR: {exc.NoBuckets, exc.FailedToAddBucket, exc.FailedToLoadPlugin}
+        status.HTTP_404_NOT_FOUND: {
+            exc.SubjectNotFound,
+            exc.FeatureNotFound,
+            exc.VariantNotFound,
+            exc.GroupNotFound,
+            exc.AbTestNotFound,
+            exc.RolloutNotFound,
+            exc.BucketNotFound,
+        },
+        status.HTTP_400_BAD_REQUEST: {
+            exc.VariantExists,
+            exc.AbTestExists,
+            exc.GroupExists,
+            exc.SubjectExists,
+            exc.FeatureExists,
+            exc.RolloutExists,
+            exc.ValidationError,
+            exc.InvalidRolloutProportion,
+            exc.SubjectAlreadyInGroup,
+        },
+        status.HTTP_500_INTERNAL_SERVER_ERROR: {exc.NoBuckets, exc.FailedToAddBucket, exc.FailedToLoadPlugin},
     }.items():
         for exc_class in exc_classes:
             app.exception_handler(exc_class)(generic_handler_with_code(code))

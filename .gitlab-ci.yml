@@ -56,6 +56,7 @@ lint:
   stage: test
   script:
     - source .venv/bin/activate
+    - black --check --line-length 120 --exclude "flaggery/db/migrations|.venv" .
     - pylint --output-format=text . | tee pylint.txt
     - score=$(sed -n 's/^Your code has been rated at \([-0-9.]*\)\/.*/\1/p' pylint.txt)
     - echo "Pylint score was $score"

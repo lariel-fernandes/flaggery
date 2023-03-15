@@ -2,7 +2,6 @@ from enum import Enum
 
 
 class FailedToLoadPlugin(Exception):
-
     @classmethod
     def none_found(cls, plugin_group: str, plugin_name: str):
         return cls(f"No plugins found with name '{plugin_name}' in group '{plugin_group}'")
@@ -71,13 +70,11 @@ class RolloutExists(Exception):
 
 
 class RolloutNotFound(Exception):
-
     def __init__(self, feature_name: str):
         super().__init__(f"No rollout found for feature '{feature_name}'")
 
 
 class InvalidRolloutProportion(Exception):
-
     class Reason(Enum):
         RANGE = 1
         EQUAL = 1

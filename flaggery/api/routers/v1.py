@@ -16,9 +16,7 @@ router = APIRouter(prefix="/v1", tags=["v1"])
 
 
 @router.get(
-    "/subjects/{subject_id}/flags",
-    response_model=models.GetSubjectFlagsResponse,
-    status_code=status.HTTP_200_OK
+    "/subjects/{subject_id}/flags", response_model=models.GetSubjectFlagsResponse, status_code=status.HTTP_200_OK
 )
 def get_subject_flags(subject_id: int, flaggery: Flaggery = Depends(get_flaggery)):
     return {"flags": flaggery.get_subject_variants(subject_id)}
@@ -35,11 +33,7 @@ def increase_buckets(amount: int, flaggery: Flaggery = Depends(get_flaggery)):
 @router.post("/subjects/{subject_id}", response_model=models.AddSubjectResponse, status_code=status.HTTP_201_CREATED)
 def add_subject(subject_id: int, weight: int, flaggery: Flaggery = Depends(get_flaggery)):
     buck_id = flaggery.add_subject(subject_id, weight)
-    return models.AddSubjectResponse(
-        subject_id=subject_id,
-        weight=weight,
-        bucket_id=buck_id
-    )
+    return models.AddSubjectResponse(subject_id=subject_id, weight=weight, bucket_id=buck_id)
 
 
 @admin_route(router)
@@ -50,26 +44,15 @@ def add_feature(feature: str, flaggery: Flaggery = Depends(get_flaggery)):
 
 
 @admin_route(router)
-@router.post(
-    "/features/{feature}/disabling_variant",
-    response_model=models.Ok, status_code=status.HTTP_201_CREATED
-)
+@router.post("/features/{feature}/disabling_variant", response_model=models.Ok, status_code=status.HTTP_201_CREATED)
 def add_disabling_variant(feature: str, make_default: bool = False, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_disabling_variant(feature, make_default=make_default)
     return models.Ok()
 
 
 @admin_route(router)
-@router.post(
-    "/features/{feature}/variants/{variant}",
-    response_model=models.Ok, status_code=status.HTTP_201_CREATED
-)
-def add_variant(
-    feature: str,
-    variant: str,
-    make_default: bool = False,
-    flaggery: Flaggery = Depends(get_flaggery)
-):
+@router.post("/features/{feature}/variants/{variant}", response_model=models.Ok, status_code=status.HTTP_201_CREATED)
+def add_variant(feature: str, variant: str, make_default: bool = False, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_variant(variant, feature, make_default=make_default)
     return models.Ok()
 
@@ -91,10 +74,7 @@ def get_features(flaggery: Flaggery = Depends(get_flaggery)):
 
 
 @admin_route(router)
-@router.put(
-    "/features/{feature}/default_variant/{variant}",
-    response_model=models.Ok, status_code=status.HTTP_200_OK
-)
+@router.put("/features/{feature}/default_variant/{variant}", response_model=models.Ok, status_code=status.HTTP_200_OK)
 def set_default_variant(feature: str, variant: str, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.set_default_feature_variant(feature, variant)
     return models.Ok()
@@ -116,7 +96,7 @@ def get_rollout(feature: str, flaggery: Flaggery = Depends(get_flaggery)):
             variant=roll.variant.name,
             proportion=roll.proportion,
             effective_weight=roll.weight,
-            buckets=[b.id for b in roll.buckets]
+            buckets=[b.id for b in roll.buckets],
         )
 
 
@@ -126,7 +106,7 @@ def update_rollout(
     feature: str,
     proportion: Optional[float] = None,
     variant: Optional[str] = None,
-    flaggery: Flaggery = Depends(get_flaggery)
+    flaggery: Flaggery = Depends(get_flaggery),
 ):
     if variant:
         flaggery.set_rollout_variant(variant, feature)
@@ -169,8 +149,8 @@ def remove_group(group: str, flaggery: Flaggery = Depends(get_flaggery)):
     response_model=models.Ok,
     status_code=status.HTTP_201_CREATED,
     description="The field 'variants' is a mapping of feature names to respective variants.\n"
-                "It determines which variant the group will adopt for each feature.\n"
-                "To guarantee consistency throughout the test, all groups must affect the same features."
+    "It determines which variant the group will adopt for each feature.\n"
+    "To guarantee consistency throughout the test, all groups must affect the same features.",
 )
 def add_ab_test(add_abtest_req: models.AddAbTestRequest, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_abtest(
@@ -178,6 +158,6 @@ def add_ab_test(add_abtest_req: models.AddAbTestRequest, flaggery: Flaggery = De
         start=datetime.combine(add_abtest_req.start, datetime.min.time()),
         end=datetime.combine(add_abtest_req.end, datetime.min.time()),
         proportions=[grp.proportion for grp in add_abtest_req.groups],
-        groups={grp.name: grp.variants for grp in add_abtest_req.groups}
+        groups={grp.name: grp.variants for grp in add_abtest_req.groups},
     )
     return models.Ok()

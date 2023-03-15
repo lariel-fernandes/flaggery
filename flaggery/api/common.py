@@ -14,7 +14,6 @@ config = Settings()
 
 
 def admin_route(router: APIRouter):
-
     def handle_not_admin(*_, **__):
         raise NotAdmin("Request unacceptable. Server is not on admin mode.")
 
@@ -27,7 +26,6 @@ def admin_route(router: APIRouter):
 
 
 class StandaloneApplication(BaseApplication):
-
     def init(self, parser, opts, args):
         pass
 
@@ -37,10 +35,7 @@ class StandaloneApplication(BaseApplication):
         super().__init__()
 
     def load_config(self):
-        cfg = {
-            key: value for key, value in self.options.items()
-            if key in self.cfg.settings and value is not None
-        }
+        cfg = {key: value for key, value in self.options.items() if key in self.cfg.settings and value is not None}
         for key, value in cfg.items():
             self.cfg.set(key.lower(), value)
 
