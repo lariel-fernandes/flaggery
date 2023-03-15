@@ -68,7 +68,7 @@ class Variant(Base):
     feature_id = Column(Integer, ForeignKey("features.id"), nullable=False)
     feature = relationship(
         "Feature", back_populates="variants", foreign_keys=[feature_id]
-    )  # , remote_side=[Feature.id])
+    )
     disable = Column(Boolean, default=False, nullable=False)
     test_groups = relationship("AbTestGroup", uselist=True, secondary=AbTestGroupOverrides, viewonly=True)
     __table_args__ = (
@@ -168,7 +168,8 @@ class Bucket(Base):
     def variant_map(self) -> Dict[Feature, Variant]:
         retval = {roll.feature: roll.variant for roll in self.rollouts}
         for grp in self.abgroups:
-            retval.update(grp.variant_map)
+            if grp.test.live:
+                retval.update(grp.variant_map)
         return retval
 
     def __repr__(self):

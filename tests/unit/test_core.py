@@ -433,3 +433,49 @@ def test_add_abtest(flaggery):
         for grp in test.groups:
             assert abs(grp.proportion - grp.weight / total_weight) < 0.01
             assert len([b for b in grp.buckets if b.weight == 0.0]) == grp.proportion * 10
+
+
+def test_get_subject_variants(flaggery):
+    flaggery.increase_buckets(4)
+
+    with pytest.raises(exceptions.SubjectNotFound):
+        flaggery.get_subject_variants(42)
+
+    flaggery.add_subject(42, 2)
+
+    assert flaggery.get_subject_variants(42) == {}
+
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("F1", "foobar")
+    flaggery.add_rollout("F1", "foobar")
+
+    assert flaggery.get_subject_variants(42) == {}
+
+    flaggery.add_disabling_variant("foobar", make_default=True)
+    flaggery.add_variant("F2", "foobar")
+
+    flaggery.add_group("friends")
+    flaggery.add_group_override("friends", "foobar", "F2")
+
+    assert flaggery.get_subject_variants(42) == {"foobar": "__DISABLE__"}
+
+    flaggery.add_subject_to_group(42, "friends")
+
+    assert flaggery.get_subject_variants(42) == {"foobar": "F2"}
+
+    flaggery.set_rollout_proportion("foobar", 1.0)
+
+    assert flaggery.get_subject_variants(42) == {"foobar": "F2"}
+
+    flaggery.rm_subject_from_group(42, "friends")
+
+    assert flaggery.get_subject_variants(42) == {"foobar": "F1"}
+
+    flaggery.set_rollout_variant("__DISABLE__", "foobar")
+
+    assert flaggery.get_subject_variants(42) == {"foobar": "__DISABLE__"}
+
+    groups = {"control": {"foobar": "F1"}, "g1": {"foobar": "F1"}}
+    flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.5, 0.5])
+
+    assert flaggery.get_subject_variants(42) == {"foobar": "__DISABLE__"}
