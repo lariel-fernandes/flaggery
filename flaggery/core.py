@@ -134,6 +134,11 @@ class Flaggery:
             with self.get_subject(sub_id, session) as sub:
                 session.delete(sub)
 
+    def set_subject_weight(self, sub_id: int, weight: int):
+        with self.Session.begin() as session:
+            with self.get_subject(sub_id, session) as sub:
+                sub.weight = weight
+
     def increase_buckets(self, amount: int = 2) -> List[int]:
         if amount % 2 != 0:
             raise exc.ValidationError("Buckets must be increased in even amounts")

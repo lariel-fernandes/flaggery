@@ -49,6 +49,22 @@ def test_rm_subject(flaggery):
     flaggery.rm_subject(42)
 
 
+def test_set_subject_weight(flaggery):
+    with pytest.raises(exceptions.SubjectNotFound):
+        flaggery.set_subject_weight(42, 1)
+
+    flaggery.increase_buckets(2)
+    flaggery.add_subject(42, 3)
+
+    for weight in [-1, 1.2]:
+        with pytest.raises(exceptions.ValidationError):
+            flaggery.set_subject_weight(42, weight)
+
+    flaggery.set_subject_weight(42, 5)
+    with flaggery.get_subject(42) as sub:
+        assert sub.weight == 5
+
+
 def test_get_bucket_weight(flaggery):
     ids = flaggery.increase_buckets(2)
     flaggery.add_subject(10, 1)

@@ -37,6 +37,15 @@ def test_rm_subject(client: TestClient):
     assert rv.json() == {"success": True}
 
 
+def test_set_subject_weight(client: TestClient):
+    rv = client.put("/v1/subjects/32?weight=2")
+    assert rv.json()["exception"]["name"] == exc.SubjectNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.put("/v1/subjects/42?weight=5")
+    assert rv.json() == {"success": True}
+
+
 def test_add_feature(client: TestClient):
     rv = client.post("/v1/features/foobar")
     assert rv.json() == {"success": True}

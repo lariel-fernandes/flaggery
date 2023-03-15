@@ -132,8 +132,8 @@ class Subject(Base):
 
     @validates("weight")
     def validate_weight(self, _, value):
-        if value < 1:
-            raise ValidationError("Weight must be at least 1")
+        if value < 1 or int(value) != value:
+            raise ValidationError("Weight must be a positive non-zero integer")
         return value
 
     @property
