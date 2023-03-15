@@ -65,6 +65,14 @@ pylint:
     paths:
       - public/pylint.svg
 
+pages:
+  stage: publish
+  artifacts:
+    paths:
+    - public
+  only:
+  - master
+
 build-and-publish:
   stage: publish
   artifacts:
