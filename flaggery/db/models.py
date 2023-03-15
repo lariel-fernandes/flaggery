@@ -66,9 +66,7 @@ class Variant(Base):
     id = Column(Integer, primary_key=True, autoincrement=True, unique=True)
     name = Column(String, nullable=False)
     feature_id = Column(Integer, ForeignKey("features.id"), nullable=False)
-    feature = relationship(
-        "Feature", back_populates="variants", foreign_keys=[feature_id]
-    )
+    feature = relationship("Feature", back_populates="variants", foreign_keys=[feature_id])
     disable = Column(Boolean, default=False, nullable=False)
     test_groups = relationship("AbTestGroup", uselist=True, secondary=AbTestGroupOverrides, viewonly=True)
     __table_args__ = (
