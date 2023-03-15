@@ -26,7 +26,7 @@ class Flaggery:
         return cls(create_engine(url, **kwargs))
 
     def upgrade_db(self):
-        if self.engine.url == "sqlite:///:memory:":
+        if str(self.engine.url) == "sqlite:///:memory:":
             from flaggery.db.models import Base
 
             Base.metadata.create_all(self.engine)

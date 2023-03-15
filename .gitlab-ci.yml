@@ -36,15 +36,16 @@ install:
 test:
   stage: test
   cache: *cache
+  image: docker
   services:
-    - docker:dind
+    - postgres:12.2-alpine
+  variables:
+    POSTGRES_DB: flaggery
+    POSTGRES_USER: flaggery
+    POSTGRES_PASSWORD: 12345
+    POSTGRES_HOST_AUTH_METHOD: trust
   script:
     - source .venv/bin/activate
-    - docker run -d --rm --name psql \
-      -e POSTGRES_DB=flaggery \
-      -e POSTGRES_USER=flaggery \
-      -e POSTGRES_PASSWORD=12345 \
-      -p 5432:5432 postgres
     - pytest ./tests -v --cov=flaggery --junitxml=report.xml
     - coverage html
     - coverage json
