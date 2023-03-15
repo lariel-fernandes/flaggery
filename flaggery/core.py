@@ -172,7 +172,6 @@ class Flaggery:
                     roll.variant = var
 
     def set_rollout_proportion(self, feature_name: str, proportion: float):
-        # pylint: disable=R0914
         with self.Session.begin() as session:
             with self.get_rollout(feature_name, session) as roll:
                 prev = roll.proportion
@@ -219,6 +218,14 @@ class Flaggery:
                         raise exc.SubjectAlreadyInGroup(sub_id, group_name)
                     grp.subjects.append(sub)
 
+    def rm_subject_from_group(self, sub_id: int, group_name: str):
+        with self.Session.begin() as session:
+            with self.get_group(group_name, session) as grp:
+                with self.get_subject(sub_id, session) as sub:
+                    if sub not in grp.subjects:
+                        raise exc.SubjectNotInGroup(sub_id, group_name)
+                    grp.subjects.remove(sub)
+
     def add_group_override(self, group_name: str, feature_name: str, variant_name: str):
         with self.Session.begin() as session:
             with self.get_group(group_name, session) as grp:
@@ -238,7 +245,6 @@ class Flaggery:
         groups: Dict[str, Dict[str, str]],
         proportions: Optional[List[float]] = None,
     ):
-        # pylint: disable=R0912,R0914
         if len(groups) < 2:
             raise exc.ValidationError("AbTest requires at least 2 groups")
         if proportions is None:

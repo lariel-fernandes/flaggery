@@ -130,6 +130,13 @@ def add_subject_to_group(group: str, subject_id: int, flaggery: Flaggery = Depen
 
 
 @admin_route(router)
+@router.delete("/groups/{group}/subjects/{subject_id}", response_model=models.Ok, status_code=status.HTTP_200_OK)
+def remove_subject_from_group(group: str, subject_id: int, flaggery: Flaggery = Depends(get_flaggery)):
+    flaggery.rm_subject_from_group(subject_id, group)
+    return models.Ok()
+
+
+@admin_route(router)
 @router.post("/groups/{group}/overrides/{feature}", response_model=models.Ok, status_code=status.HTTP_200_OK)
 def add_group_override(group: str, feature: str, variant: str, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_group_override(group, feature, variant)

@@ -280,6 +280,30 @@ def test_add_subject_to_group(flaggery):
         assert {sub.id for sub in grp.subjects} == {42, 13}
 
 
+def test_rm_subject_from_group(flaggery):
+    with pytest.raises(exceptions.GroupNotFound):
+        flaggery.rm_subject_from_group(42, "friends")
+
+    flaggery.add_group("friends")
+    flaggery.add_group("family")
+
+    with pytest.raises(exceptions.SubjectNotFound):
+        flaggery.rm_subject_from_group(42, "friends")
+
+    flaggery.increase_buckets(2)
+    flaggery.add_subject(42, 2)
+
+    with pytest.raises(exceptions.SubjectNotInGroup):
+        flaggery.rm_subject_from_group(42, "friends")
+
+    flaggery.add_subject_to_group(42, "friends")
+    flaggery.add_subject_to_group(42, "family")
+    flaggery.rm_subject_from_group(42, "friends")
+
+    with flaggery.get_subject(42) as sub:
+        assert {grp.name for grp in sub.groups} == {"family"}
+
+
 def test_add_group_override(flaggery):
     with pytest.raises(exceptions.GroupNotFound):
         flaggery.add_group_override("friends", "foobar", "A")

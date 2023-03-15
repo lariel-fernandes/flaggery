@@ -165,6 +165,23 @@ def test_add_subject_to_group(client: TestClient):
     assert rv.status_code == 404
 
 
+def test_rm_subject_from_group(client: TestClient):
+    rv = client.delete("/v1/groups/friends/subjects/42")
+    assert rv.json() == {"success": True}
+
+    rv = client.delete("/v1/groups/family/subjects/42")
+    assert rv.json()["exception"]["name"] == exc.GroupNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.delete("/v1/groups/friends/subjects/32")
+    assert rv.json()["exception"]["name"] == exc.SubjectNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.delete("/v1/groups/friends/subjects/42")
+    assert rv.json()["exception"]["name"] == exc.SubjectNotInGroup.__name__
+    assert rv.status_code == 400
+
+
 def test_add_group_override(client: TestClient):
     rv = client.post("/v1/groups/friends/overrides/foobar?variant=abc")
     assert rv.json() == {"success": True}

@@ -40,6 +40,11 @@ class SubjectAlreadyInGroup(Exception):
         super().__init__(f"Subject with id {sub_id} is already in group '{group_name}'")
 
 
+class SubjectNotInGroup(Exception):
+    def __init__(self, sub_id: int, group_name: str):
+        super().__init__(f"Subject with id {sub_id} is not in group '{group_name}'")
+
+
 class SubjectNotFound(Exception):
     pass
 
