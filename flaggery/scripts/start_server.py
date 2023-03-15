@@ -70,7 +70,7 @@ def main():
         "worker_class": "uvicorn.workers.UvicornWorker",
         "logger_class": StubbedGunicornLogger,
     }
-    from flaggery.api.main import app
+    from flaggery.api.main import app  # pylint: disable=C0415
 
     StandaloneApplication(app, options).run()
 
