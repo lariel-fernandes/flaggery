@@ -36,7 +36,6 @@ install:
 test:
   stage: test
   cache: *cache
-  image: docker
   services:
     - postgres:12.2-alpine
   variables:
