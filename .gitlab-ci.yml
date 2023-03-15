@@ -45,7 +45,7 @@ test:
     - perc=$(python -c "import json; print(round(float(json.loads(open('coverage.json').read())['totals']['percent_covered']),2))")
     - echo "Coverage percentage was $perc"
     - mkdir -p public
-    - anybadge --label coverage --value ${perc} --file public/coverage.svg 2=red 4=orange 8=yellow 10=green
+    - anybadge --label coverage --value "${perc}%" --file public/coverage.svg 2=red 4=orange 8=yellow 10=green
   artifacts:
     reports:
       junit: report.xml
