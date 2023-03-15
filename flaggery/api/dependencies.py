@@ -19,6 +19,7 @@ if config.db_url.startswith("sqlite"):
             cursor.execute("PRAGMA foreign_keys=ON;")
             cursor.close()
 
+
 engine: Engine = create_engine(config.db_url)
 
 if config.db_url == "sqlite:///:memory:":
