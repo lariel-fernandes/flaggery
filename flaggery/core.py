@@ -232,6 +232,12 @@ class Flaggery:
                 with self.get_variant(variant_name, feature_name, session) as var:
                     grp.add_override(var)
 
+    def rm_group_override(self, group_name: str, feature_name: str):
+        with self.Session.begin() as session:
+            with self.get_group(group_name, session) as grp:
+                with self.get_feature(feature_name, session) as feat:
+                    grp.rm_override(feat)
+
     def rm_group(self, group_name: str):
         with self.Session.begin() as session:
             with self.get_group(group_name, session) as grp:

@@ -325,6 +325,30 @@ def test_add_group_override(flaggery):
         assert {v.feature.name: v.name for v in grp.variants} == {"foobar": "A"}
 
 
+def test_rm_group_override(flaggery):
+    with pytest.raises(exceptions.GroupNotFound):
+        flaggery.rm_group_override("friends", "foobar")
+
+    flaggery.add_group("friends")
+
+    with pytest.raises(exceptions.FeatureNotFound):
+        flaggery.rm_group_override("friends", "foobar")
+
+    flaggery.add_feature("foobar")
+    flaggery.add_variant("A", "foobar")
+    flaggery.add_feature("curry")
+    flaggery.add_variant("B", "curry")
+
+    flaggery.rm_group_override("friends", "foobar")
+
+    flaggery.add_group_override("friends", "foobar", "A")
+    flaggery.add_group_override("friends", "curry", "B")
+    flaggery.rm_group_override("friends", "foobar")
+
+    with flaggery.get_group("friends") as grp:
+        assert {v.feature.name: v.name for v in grp.variants} == {"curry": "B"}
+
+
 def test_rm_group(flaggery):
     with pytest.raises(exceptions.GroupNotFound):
         flaggery.rm_group("friends")

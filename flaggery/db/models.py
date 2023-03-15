@@ -225,7 +225,7 @@ class Group(Base):
     def add_override(self, var: Variant):
         self.variants = [v for v in self.variants if v.feature != var.feature] + [var]
 
-    def rm_variant(self, feat: Feature):
+    def rm_override(self, feat: Feature):
         self.variants = [v for v in self.variants if v.feature != feat]
 
     def __repr__(self):

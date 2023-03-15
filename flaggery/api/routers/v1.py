@@ -144,6 +144,13 @@ def add_group_override(group: str, feature: str, variant: str, flaggery: Flagger
 
 
 @admin_route(router)
+@router.delete("/groups/{group}/overrides/{feature}", response_model=models.Ok, status_code=status.HTTP_200_OK)
+def remove_group_override(group: str, feature: str, flaggery: Flaggery = Depends(get_flaggery)):
+    flaggery.rm_group_override(group, feature)
+    return models.Ok()
+
+
+@admin_route(router)
 @router.delete("/groups/{group}", response_model=models.Ok, status_code=status.HTTP_200_OK)
 def remove_group(group: str, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.rm_group(group)

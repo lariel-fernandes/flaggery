@@ -202,6 +202,22 @@ def test_add_group_override(client: TestClient):
     assert rv.json() == {"success": True}
 
 
+def test_rm_group_override(client: TestClient):
+    rv = client.delete("/v1/groups/friends/overrides/foobar")
+    assert rv.json() == {"success": True}
+
+    rv = client.delete("/v1/groups/friends/overrides/foobar")
+    assert rv.json() == {"success": True}
+
+    rv = client.delete("/v1/groups/friends/overrides/wurst")
+    assert rv.json()["exception"]["name"] == exc.FeatureNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.delete("/v1/groups/family/overrides/foobar")
+    assert rv.json()["exception"]["name"] == exc.GroupNotFound.__name__
+    assert rv.status_code == 404
+
+
 def test_remove_group(client: TestClient):
     rv = client.delete("/v1/groups/friends")
     assert rv.json() == {"success": True}
