@@ -4,7 +4,7 @@ from pydantic import BaseSettings
 
 
 class Settings(BaseSettings):
-    db_url: str
+    db_url: str = "sqlite:///:memory:"
     db_auto_upgrade: bool = False
     admin_mode: bool = False
     enable_cache: bool = False

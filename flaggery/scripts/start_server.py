@@ -59,6 +59,8 @@ def setup_logging(log_level: str, json_logs: bool):
 def main():
     args = get_parser().parse_args()
 
+    from flaggery.api.main import app  # pylint: disable=C0415
+
     setup_logging(args.log_level, args.json_logs)
 
     options = {
@@ -70,7 +72,6 @@ def main():
         "worker_class": "uvicorn.workers.UvicornWorker",
         "logger_class": StubbedGunicornLogger,
     }
-    from flaggery.api.main import app  # pylint: disable=C0415
 
     StandaloneApplication(app, options).run()
 
