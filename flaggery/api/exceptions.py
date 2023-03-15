@@ -14,7 +14,7 @@ def format_exc(exception: Exception):
             message = getattr(exception, msg_attr)
             break
     else:
-        message = " | ".join(exception.args)
+        message = " | ".join((str(arg) for arg in exception.args))
     return {"name": exception.__class__.__name__, "message": message}
 
 
