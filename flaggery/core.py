@@ -28,9 +28,11 @@ class Flaggery:
     def upgrade_db(self):
         if self.engine.url == "sqlite:///:memory:":
             from flaggery.db.models import Base
+
             Base.metadata.create_all(self.engine)
         else:
             from flaggery.db.migrations import upgrade_db
+
             upgrade_db(self.engine)
 
     @contextmanager
