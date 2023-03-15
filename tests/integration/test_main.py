@@ -81,6 +81,10 @@ def test_add_variant(client: TestClient):
     assert rv.status_code == 404
 
 
+def test_rm_variant(client: TestClient):
+    pass
+
+
 def test_set_default_variant(client: TestClient):
     rv = client.put("/v1/features/foobar/default_variant/abc")
     assert rv.json() == {"success": True}

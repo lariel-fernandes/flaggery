@@ -79,6 +79,13 @@ def add_variant(feature: str, variant: str, make_default: bool = False, flaggery
 
 
 @admin_route(router)
+@router.delete("/features/{feature}/variants/{variant}", response_model=models.Ok, status_code=status.HTTP_200_OK)
+def add_variant(feature: str, variant: str, flaggery: Flaggery = Depends(get_flaggery)):
+    flaggery.rm_variant(variant, feature)
+    return models.Ok()
+
+
+@admin_route(router)
 @router.get("/features/{feature}", response_model=models.GetFeatureResponse, status_code=status.HTTP_200_OK)
 def get_feature(feature: str, flaggery: Flaggery = Depends(get_flaggery)):
     with flaggery.get_feature(feature) as feat:

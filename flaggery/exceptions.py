@@ -79,6 +79,40 @@ class VariantNotFound(Exception):
         super().__init__(f"No variant named '{variant_name}' for feature '{feature_name}'")
 
 
+class VariantIsUsed(Exception):
+    class Reason(Enum):
+        ROLLOUT = 1
+        AB_TEST = 2
+        DEFAULT = 3
+        GROUP = 4
+
+    def __init__(self, message: str, reason: Reason):
+        self.reason = reason
+        super().__init__(message)
+
+    @classmethod
+    def in_abtest(cls, variant: str, feature: str, test: str):
+        return cls(
+            f"Cannot remove variant '{variant}' of feature '{feature}' used in the ab-test '{test}'",
+            cls.Reason.AB_TEST
+        )
+
+    @classmethod
+    def as_default(cls, variant: str, feature: str):
+        return cls(f"Cannot remove default variant '{variant}' of feature '{feature}'", cls.Reason.DEFAULT)
+
+    @classmethod
+    def in_group(cls, variant: str, feature: str, group: str):
+        return cls(
+            f"Cannot remove variant '{variant}' of feature '{feature}' set as override in group '{group}'",
+            cls.Reason.GROUP
+        )
+
+    @classmethod
+    def in_rollout(cls, variant: str, feature: str):
+        return cls(f"Cannot remove rolled-out variant '{variant}' of feature '{feature}'", cls.Reason.ROLLOUT)
+
+
 class RolloutExists(Exception):
     pass
 
@@ -91,7 +125,7 @@ class RolloutNotFound(Exception):
 class InvalidRolloutProportion(Exception):
     class Reason(Enum):
         RANGE = 1
-        EQUAL = 1
+        EQUAL = 2
         PRECISION = 3
 
     def __init__(self, message: str, reason: Reason):

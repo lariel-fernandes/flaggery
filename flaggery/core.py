@@ -180,6 +180,19 @@ class Flaggery:
         except IntegrityError as cause:
             raise exc.VariantExists(f"Feature '{feature_name}' already has a variant named '{variant_name}'") from cause
 
+    def rm_variant(self, variant_name: str, feature_name: str):
+        with self.Session.begin() as session:
+            with self.get_variant(variant_name, feature_name, session) as var:
+                if var.is_default:
+                    raise exc.VariantIsUsed.as_default(variant_name, feature_name)
+                if test_groups := var.test_groups:
+                    raise exc.VariantIsUsed.in_abtest(variant_name, feature_name, test_groups[0].test.name)
+                if (roll := session.query(Rollout).filter(Rollout.feature.has(name=feature_name)).first()) and roll.variant == var:
+                    raise exc.VariantIsUsed.in_rollout(variant_name, feature_name)
+                if group := session.query(Group).filter(Group.variants.any(variant_id=var.id)).first():
+                    raise exc.VariantIsUsed.in_group(variant_name, feature_name, group.name)
+                session.delete(var)
+
     def list_features(self) -> List[str]:
         with self.Session.begin() as session:
             return [f.name for f in session.query(Feature).all()]

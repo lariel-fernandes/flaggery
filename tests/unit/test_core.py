@@ -137,6 +137,10 @@ def test_add_disabling_variant(flaggery):
         assert feat.default_variant.name == "__DISABLE__"
 
 
+def test_rm_variant(flaggery):
+    pass
+
+
 def test_get_feature(flaggery):
     with pytest.raises(exceptions.FeatureNotFound):
         with flaggery.get_feature("foobar"):

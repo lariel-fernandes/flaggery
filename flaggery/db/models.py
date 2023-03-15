@@ -102,6 +102,10 @@ class Variant(Base):
             )
         return value
 
+    @property
+    def is_default(self) -> bool:
+        return self.feature.default_variant_id == self.id
+
     def __repr__(self):
         return f"Variant({self.name}, of_feature={self.feature})"
 
