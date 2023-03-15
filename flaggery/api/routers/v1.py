@@ -144,6 +144,17 @@ def update_rollout(
 
 
 @admin_route(router)
+@router.get("/groups/{group}", response_model=models.GetGroupResponse, status_code=status.HTTP_200_OK)
+def get_group(group: str, flaggery: Flaggery = Depends(get_flaggery)):
+    with flaggery.get_group(group) as grp:
+        return models.GetGroupResponse(
+            group_name=grp.name,
+            subjects=[sub.id for sub in grp.subjects],
+            overrides={feat.name: var.name for feat, var in grp.variant_map.items()},
+        )
+
+
+@admin_route(router)
 @router.post("/groups/{group}", response_model=models.Ok, status_code=status.HTTP_201_CREATED)
 def add_group(group: str, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_group(group)

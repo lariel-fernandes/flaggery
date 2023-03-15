@@ -8,6 +8,12 @@ class Ok(BaseModel):
     success: bool = True
 
 
+class GetGroupResponse(BaseModel):
+    group_name: str
+    subjects: List[int]
+    overrides: Dict[str, str]
+
+
 class GetFeatureResponse(BaseModel):
     feature_name: str
     variants: List[str]

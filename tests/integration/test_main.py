@@ -233,6 +233,17 @@ def test_add_group_override(client: TestClient):
     assert rv.json() == {"success": True}
 
 
+def test_get_group(client: TestClient):
+    rv = client.get("/v1/groups/family")
+    assert rv.json()["exception"]["name"] == exc.GroupNotFound.__name__
+    assert rv.status_code == 404
+
+    client.post("/v1/subjects/13?weight=1")
+    client.post("/v1/groups/friends/subjects/13")
+    rv = client.get("/v1/groups/friends")
+    assert rv.json() == {"group_name": "friends", "subjects": [13], "overrides": {"foobar": "__DISABLE__"}}
+
+
 def test_rm_group_override(client: TestClient):
     rv = client.delete("/v1/groups/friends/overrides/foobar")
     assert rv.json() == {"success": True}
