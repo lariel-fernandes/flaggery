@@ -26,6 +26,17 @@ def test_add_subject(client: TestClient):
     assert rv.status_code == 400
 
 
+def test_rm_subject(client: TestClient):
+    rv = client.delete("/v1/subjects/32")
+    assert rv.json()["exception"]["name"] == exc.SubjectNotFound.__name__
+    assert rv.status_code == 404
+
+    client.post("/v1/subjects/32?weight=3")
+
+    rv = client.delete("/v1/subjects/32")
+    assert rv.json() == {"success": True}
+
+
 def test_add_feature(client: TestClient):
     rv = client.post("/v1/features/foobar")
     assert rv.json() == {"success": True}

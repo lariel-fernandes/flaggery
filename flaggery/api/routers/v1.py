@@ -37,6 +37,13 @@ def add_subject(subject_id: int, weight: int, flaggery: Flaggery = Depends(get_f
 
 
 @admin_route(router)
+@router.delete("/subjects/{subject_id}", response_model=models.Ok, status_code=status.HTTP_200_OK)
+def delete_subject(subject_id: int, flaggery: Flaggery = Depends(get_flaggery)):
+    flaggery.rm_subject(subject_id)
+    return models.Ok()
+
+
+@admin_route(router)
 @router.post("/features/{feature}", response_model=models.Ok, status_code=status.HTTP_201_CREATED)
 def add_feature(feature: str, flaggery: Flaggery = Depends(get_flaggery)):
     flaggery.add_feature(feature)

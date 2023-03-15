@@ -38,6 +38,17 @@ def test_add_subject(flaggery):
         flaggery.add_subject(20, 2)
 
 
+def test_rm_subject(flaggery):
+    with pytest.raises(exceptions.SubjectNotFound):
+        flaggery.rm_subject(42)
+
+    flaggery.increase_buckets(2)
+    flaggery.add_subject(42, 3)
+    flaggery.add_group("friends")
+    flaggery.add_subject_to_group(42, "friends")
+    flaggery.rm_subject(42)
+
+
 def test_get_bucket_weight(flaggery):
     ids = flaggery.increase_buckets(2)
     flaggery.add_subject(10, 1)

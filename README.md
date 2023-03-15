@@ -32,7 +32,7 @@ The API server can be configured by setting the following environment variables:
 | `FLAGGERY_ADMIN_MODE`        | No       | False              | If True, all endpoints are available. <br> <br> If false, the server goes on a limited read-only mode, in which all endpoints are locked except for `GET /v1/subject/flags` <br> <br> For both security and performance reasons, it is recommended to deploy a single replica of the server in admin mode, which can only be accessed by admins, and many replicas in limited read-only mode, which can be accessed by clients at scale. |
 | `FLAGGERY_ENABLE_PROMETHEUS` | No       | False              | If True, prometheus metrics route is exposed at `/metrics`                                                                                                                                                                                                                                                                                                                                                                               |
 
-### Quick Start
+### Quickstart
 
 A basic workflow with Flaggery Python API (same operations also available in the Rest API)
 
@@ -99,13 +99,13 @@ flaggery.add_abtest(
     end=datetime(2024, 4, 12),
     groups={
         "control": {"foobar": "__DISABLE__"},
-        "experimental": {"foobar": "B"},
+        "experiment": {"foobar": "B"},
     },
-    proportions=[0.2, 0.8]
+    proportions=[0.8, 0.2]  # 80% control, 20% experiment
 )
-# Because the proportions sum up to 1, every bucket will be allocated to either one group or another.
-# This means that during the duration of the test, the rollout of 10% of 'A' will have no effect.
-# As always, group overrides have precedence, so subject 42 will get 'B' regardless of its assigned test group.
+# Because the proportions sum up to 1, every bucket will be allocated to either one group or the other.
+# This means that during the test period, the rollout of 10% of 'A' will have no effect.
+# As always, group overrides have precedence, so subject 42 will still get 'B' regardless of its assigned test group.
 ```
 
 [//]: # (Deploying with Docker)

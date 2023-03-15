@@ -127,6 +127,11 @@ class Flaggery:
         except IntegrityError as cause:
             raise exc.SubjectExists(sub_id) from cause
 
+    def rm_subject(self, sub_id: int):
+        with self.Session.begin() as session:
+            with self.get_subject(sub_id, session) as sub:
+                session.delete(sub)
+
     def increase_buckets(self, amount: int = 2) -> List[int]:
         if amount % 2 != 0:
             raise exc.ValidationError("Buckets must be increased in even amounts")
