@@ -70,8 +70,7 @@ lint:
     - mkdir -p public
     - anybadge --value=$score --file=public/pylint.svg pylint
   artifacts:
-    paths:
-      - public/pylint.svg
+    paths: [pylint.txt, public/pylint.svg]
 
 build-and-publish:
   stage: publish
