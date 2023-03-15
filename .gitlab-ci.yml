@@ -43,6 +43,7 @@ test:
     POSTGRES_USER: flaggery
     POSTGRES_PASSWORD: 12345
     POSTGRES_HOST_AUTH_METHOD: trust
+    FLAGGERY_DB_URL: postgresql+psycopg2://flaggery:12345@postgres:5432/flaggery
   script:
     - source .venv/bin/activate
     - pytest ./tests -v --cov=flaggery --junitxml=report.xml

@@ -50,7 +50,6 @@ build-backend = "poetry.core.masonry.api"
 log_cli = true
 log_cli_level = 20
 env = [
-    "FLAGGERY_DB_URL = postgresql+psycopg2://flaggery:12345@localhost:5432/flaggery",
     "FLAGGERY_DB_AUTO_UPGRADE = Yes",
     "FLAGGERY_ADMIN_MODE = Yes",
 ]

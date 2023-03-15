@@ -12,6 +12,7 @@ format-check:
 lint-check:
 	poetry run pylint .
 
+test-integration: export FLAGGERY_DB_URL = postgresql+psycopg2://flaggery:12345@localhost:5432/flaggery
 test-integration:
 	docker run -d --rm --name psql \
       -e POSTGRES_DB=flaggery \
