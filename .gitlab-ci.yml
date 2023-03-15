@@ -60,18 +60,10 @@ pylint:
     - score=$(sed -n 's/^Your code has been rated at \([-0-9.]*\)\/.*/\1/p' pylint.txt)
     - echo "Pylint score was $score"
     - mkdir -p public
-    - anybadge --value=$score --file=public/pylint.svg pylint
+    - anybadge --value=$score --file=public/pipeline.svg pylint
   artifacts:
     paths:
-      - public/pylint.svg
-
-pages:
-  stage: publish
-  artifacts:
-    paths:
-    - public
-  only:
-  - master
+      - public/pipeline.svg
 
 build-and-publish:
   stage: publish
