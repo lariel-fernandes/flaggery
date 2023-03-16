@@ -3,7 +3,6 @@ from contextlib import contextmanager
 from datetime import datetime
 from typing import List, Dict, Optional
 
-from loguru import logger
 from sqlalchemy import Engine, create_engine
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -21,19 +20,12 @@ class Flaggery:
 
     @classmethod
     def from_db_url(cls, url: str, **kwargs):
-        if url == "sqlite:///:memory:":
-            logger.warning("Using default in-memory database, not suited for production: 'sqlite:///:memory:'")
         return cls(create_engine(url, **kwargs))
 
     def upgrade_db(self):
-        if str(self.engine.url) == "sqlite:///:memory:":
-            from flaggery.db.models import Base
+        from flaggery.db.migrations import upgrade_db
 
-            Base.metadata.create_all(self.engine)
-        else:
-            from flaggery.db.migrations import upgrade_db
-
-            upgrade_db(self.engine)
+        upgrade_db(self.engine)
 
     @contextmanager
     def _get_or_create_session(self, session: Optional[Session]) -> Session:
