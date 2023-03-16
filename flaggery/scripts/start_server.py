@@ -39,8 +39,7 @@ def setup_logging(log_level: str, json_logs: bool):
     intercept_handler = InterceptHandler()
     logging.root.setLevel(log_level.upper())
 
-    seen = set()
-    for name in [
+    for name in {
         *logging.root.manager.loggerDict.keys(),  # pylint: disable=E1101
         "gunicorn",
         "gunicorn.access",
@@ -48,12 +47,10 @@ def setup_logging(log_level: str, json_logs: bool):
         "uvicorn",
         "uvicorn.access",
         "uvicorn.error",
-    ]:
-        if name not in seen:
-            seen.add(name.split(".")[0])
-            logging.getLogger(name).handlers = [intercept_handler]
+    }:
+        logging.getLogger(name).handlers = [intercept_handler]
 
-    logger.configure(handlers=[{"sink": sys.stdout, "serialize": json_logs}])
+    logger.configure(handlers=[{"sink": sys.stdout, "serialize": json_logs, "level": log_level.upper()}])
 
 
 def main():
