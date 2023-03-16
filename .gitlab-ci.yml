@@ -71,6 +71,7 @@ lint:
     - anybadge --value=$score --file=public/pylint.svg pylint
   artifacts:
     paths: [pylint.txt, public/pylint.svg]
+  only: [branches]
 
 build-and-publish:
   stage: publish
