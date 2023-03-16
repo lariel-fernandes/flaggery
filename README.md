@@ -4,22 +4,25 @@ Feature flag management framework for serving rollouts, ab-tests and feature gro
 
 **Table of contents:**
  - [Installation](#installation)
- - [Starting the API Server](#starting-server)
- - [Rest API Reference](#rest-reference)
- - [Configuring the API Server](#configuration)
- - [Quickstart Guide](#quickstart)
+ - [Starting the API Server](#starting-the-api-server)
+ - [Rest API Reference](#rest-api-reference)
+ - [Configuring the API Server](#configuring-the-api-server)
+ - [Quickstart Guide](#quickstart-guide)
  - [Entities Guide](#entities-guide)
+   - [Subjects](#subjects)
+   - [Buckets](#buckets)
+   - [Features and Variants](#features-and-variants)
+   - [Rollouts](#rollouts)
+   - [AB Tests](#ab-tests)
+   - [Groups and Overrides](#groups-and-overrides)
 
-<!-- headings -->
-<a id="installation"></a>
 ## Installation
 
 ```bash
 pip install flaggery
 ```
 
-<a id="starting-server"></a>
-## Starting the Rest API server
+## Starting the API Server
 
 ```bash
 flaggery --host <host> --port <port>
@@ -125,7 +128,7 @@ flaggery.add_abtest(
 <a id="entities-guide"></a>
 ## Entities Guide
 
-### Subject
+### Subjects
 Subjects may represent users, accounts, clients or something else.
 Each subject has a weight,
 which represents an estimate of the expected traffic,
@@ -137,7 +140,7 @@ On the other hand, for a B2B application where each user is an employee of
 a client company, it makes sense to treat each client as a subject
 with weight proportional to the contract size or number of purchased licenses.
 
-### Bucket
+### Buckets
 Buckets contain subjects and can be assigned to rollouts or ab-tests.
 All subjects inside the same bucket have access to the same feature variants.
 We try to distribute subjects in a way that all buckets have roughly the same weight.
