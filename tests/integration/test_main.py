@@ -196,6 +196,15 @@ def test_add_subject_to_group(client: TestClient):
     assert rv.status_code == 404
 
 
+def test_get_subject(client: TestClient):
+    rv = client.get("/v1/subjects/32")
+    assert rv.json()["exception"]["name"] == exc.SubjectNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.get("/v1/subjects/42")
+    assert rv.json() == {"id": 42, "weight": 5, "bucket": 1, "groups": ["friends"]}
+
+
 def test_rm_subject_from_group(client: TestClient):
     rv = client.delete("/v1/groups/friends/subjects/42")
     assert rv.json() == {"success": True}
@@ -282,13 +291,46 @@ def test_add_ab_test(client: TestClient):
     rv = client.post(
         "/v1/abtests",
         json={
+            "test": {
+                "name": "t1",
+                "start": next_year(4, 1).strftime("%Y-%m-%d"),
+                "end": next_year(4, 12).strftime("%Y-%m-%d"),
+                "groups": [
+                    {"name": "control", "proportion": 0.8, "variants": {"foobar": "__DISABLE__"}},
+                    {"name": "exp", "proportion": 0.2, "variants": {"foobar": "abc"}},
+                ],
+            }
+        },
+    )
+    assert rv.json() == {"success": True}
+
+
+def test_get_ab_test(client: TestClient):
+    rv = client.get("/v1/abtests/t2")
+    assert rv.json()["exception"]["name"] == exc.AbTestNotFound.__name__
+    assert rv.status_code == 404
+
+    rv = client.get("/v1/abtests/t1")
+    assert rv.json() == {
+        "test": {
             "name": "t1",
             "start": next_year(4, 1).strftime("%Y-%m-%d"),
             "end": next_year(4, 12).strftime("%Y-%m-%d"),
             "groups": [
-                {"name": "control", "proportion": 0.8, "variants": {"foobar": "__DISABLE__"}},
-                {"name": "exp", "proportion": 0.2, "variants": {"foobar": "abc"}},
+                {
+                    "name": "control",
+                    "proportion": 0.8,
+                    "variants": {"foobar": "__DISABLE__"},
+                    "buckets": [1, 3],
+                    "effective_weight": 5,
+                },
+                {
+                    "name": "exp",
+                    "proportion": 0.2,
+                    "variants": {"foobar": "abc"},
+                    "buckets": [2, 4],
+                    "effective_weight": 1,
+                },
             ],
-        },
-    )
-    assert rv.json() == {"success": True}
+        }
+    }

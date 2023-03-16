@@ -14,6 +14,13 @@ class GetGroupResponse(BaseModel):
     overrides: Dict[str, str]
 
 
+class GetSubjectResponse(BaseModel):
+    id: int
+    weight: int
+    bucket: int
+    groups: List[str]
+
+
 class GetFeatureResponse(BaseModel):
     feature_name: str
     variants: List[str]
@@ -42,17 +49,27 @@ class AddSubjectResponse(BaseModel):
     bucket_id: int
 
 
-class AbTestGroupSpec(BaseModel):
+class AbTestGroup(BaseModel):
     name: str
     proportion: float
     variants: Dict[str, str] = Field(default_factory=dict)
+    buckets: List[int] = Field(default_factory=list)
+    effective_weight: Optional[int] = None
 
 
-class AddAbTestRequest(BaseModel):
+class AbTest(BaseModel):
     name: str
     start: date
     end: date
-    groups: List[AbTestGroupSpec]
+    groups: List[AbTestGroup]
+
+
+class AddAbTestRequest(BaseModel):
+    test: AbTest
+
+
+class GetAbTestResponse(BaseModel):
+    test: AbTest
 
 
 class GetSubjectFlagsResponse(BaseModel):

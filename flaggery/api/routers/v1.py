@@ -22,6 +22,14 @@ def get_subject_flags(subject_id: int, flaggery: Flaggery = Depends(get_flaggery
     return {"flags": flaggery.get_subject_variants(subject_id)}
 
 
+@router.get("/subjects/{subject_id}", response_model=models.GetSubjectResponse, status_code=status.HTTP_200_OK)
+def get_subject(subject_id: int, flaggery: Flaggery = Depends(get_flaggery)):
+    with flaggery.get_subject(subject_id) as sub:
+        return models.GetSubjectResponse(
+            id=sub.id, weight=sub.weight, bucket=sub.bucket_id, groups=[grp.name for grp in sub.groups]
+        )
+
+
 @admin_route(router)
 @router.put("/buckets", response_model=models.IncreaseBucketsResponse, status_code=status.HTTP_200_OK)
 def increase_buckets(amount: int, flaggery: Flaggery = Depends(get_flaggery)):
@@ -206,11 +214,35 @@ def remove_group(group: str, flaggery: Flaggery = Depends(get_flaggery)):
     "To guarantee consistency throughout the test, all groups must affect the same features.",
 )
 def add_ab_test(add_abtest_req: models.AddAbTestRequest, flaggery: Flaggery = Depends(get_flaggery)):
+    test = add_abtest_req.test
     flaggery.add_abtest(
-        test_name=add_abtest_req.name,
-        start=datetime.combine(add_abtest_req.start, datetime.min.time()),
-        end=datetime.combine(add_abtest_req.end, datetime.min.time()),
-        proportions=[grp.proportion for grp in add_abtest_req.groups],
-        groups={grp.name: grp.variants for grp in add_abtest_req.groups},
+        test_name=test.name,
+        start=datetime.combine(test.start, datetime.min.time()),
+        end=datetime.combine(test.end, datetime.min.time()),
+        proportions=[grp.proportion for grp in test.groups],
+        groups={grp.name: grp.variants for grp in test.groups},
     )
     return models.Ok()
+
+
+@admin_route(router)
+@router.get("/abtests/{test_name}", response_model=models.GetAbTestResponse, status_code=status.HTTP_200_OK)
+def get_ab_test(test_name: str, flaggery: Flaggery = Depends(get_flaggery)):
+    with flaggery.get_abtest(test_name) as test:
+        return models.GetAbTestResponse(
+            test=models.AbTest(
+                name=test.name,
+                start=test.start,
+                end=test.end,
+                groups=[
+                    models.AbTestGroup(
+                        name=group.name,
+                        proportion=group.proportion,
+                        variants={feat.name: var.name for feat, var in group.variant_map.items()},
+                        buckets=[buck.id for buck in group.buckets],
+                        effective_weight=group.weight,
+                    )
+                    for group in test.groups
+                ],
+            )
+        )
