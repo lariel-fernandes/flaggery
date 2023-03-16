@@ -5,8 +5,6 @@ import sys
 
 from loguru import logger
 
-from flaggery.api.common import StandaloneApplication, StubbedGunicornLogger, InterceptHandler
-
 
 def get_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
@@ -36,6 +34,8 @@ def get_parser() -> argparse.ArgumentParser:
 
 
 def setup_logging(log_level: str, json_logs: bool):
+    from flaggery.api.common import InterceptHandler
+
     intercept_handler = InterceptHandler()
     logging.root.setLevel(log_level.upper())
 
@@ -56,6 +56,7 @@ def setup_logging(log_level: str, json_logs: bool):
 def main():
     args = get_parser().parse_args()
 
+    from flaggery.api.common import StandaloneApplication, StubbedGunicornLogger
     from flaggery.api.main import app  # pylint: disable=C0415
 
     setup_logging(args.log_level, args.json_logs)
