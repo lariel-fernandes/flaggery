@@ -2,26 +2,39 @@
 
 Feature flag management framework for serving rollouts, ab-tests and feature groups.
 
-### Installation
+**Table of contents:**
+ - [Installation](#installation)
+ - [Starting the API Server](#starting-server)
+ - [Rest API Reference](#rest-reference)
+ - [Configuring the API Server](#configuration)
+ - [Quickstart Guide](#quickstart)
+ - [Entities Guide](#entities-guide)
+
+<!-- headings -->
+<a id="installation"></a>
+## Installation
 
 ```bash
 pip install flaggery
 ```
 
-### Starting the Rest API server
+<a id="starting-server"></a>
+## Starting the Rest API server
 
 ```bash
 flaggery --host <host> --port <port>
 ```
 
-### Rest API Reference
+<a id="rest-reference"></a>
+## Rest API Reference
 
 To access the API documentation,
 first start the API server and then open
 [http://{hostname}:{port}/docs](http://localhost/docs)
 in your browser.
 
-### Configuring the API server
+<a id="configuration"></a>
+## Configuring the API server
 
 The API server can be configured by setting the following environment variables:
 
@@ -32,7 +45,8 @@ The API server can be configured by setting the following environment variables:
 | `FLAGGERY_ADMIN_MODE`        | No       | False              | If True, all endpoints are available. <br> <br> If false, the server goes on a limited read-only mode, in which all endpoints are locked except for `GET /v1/subject/flags` <br> <br> For both security and performance reasons, it is recommended to deploy a single replica of the server in admin mode, which can only be accessed by admins, and many replicas in limited read-only mode, which can be accessed by clients at scale. |
 | `FLAGGERY_ENABLE_PROMETHEUS` | No       | False              | If True, prometheus metrics route is exposed at `/metrics`                                                                                                                                                                                                                                                                                                                                                                               |
 
-### Quickstart
+<a id="quickstart"></a>
+## Quickstart Guide
 
 A basic workflow with Flaggery Python API (same operations also available in the Rest API)
 
@@ -108,9 +122,88 @@ flaggery.add_abtest(
 # As always, group overrides have precedence, so subject 42 will still get 'B' regardless of its assigned test group.
 ```
 
-[//]: # (Deploying with Docker)
-[//]: # (Deploying with Helm)
-[//]: # (Data model)
-[//]: # (Operations guide)
-[//]: # (Thumbnail)
-[//]: # (Table of contents)
+<a id="entities-guide"></a>
+## Entities Guide
+
+### Subject
+Subjects may represent users, accounts, clients or something else.
+Each subject has a weight,
+which represents an estimate of the expected traffic,
+demand or workload expected from that subject.
+
+For an application with thousands of individual users,
+it makes sense to treat each user as a subject with weight 1.
+On the other hand, for a B2B application where each user is an employee of
+a client company, it makes sense to treat each client as a subject
+with weight proportional to the contract size or number of purchased licenses.
+
+### Bucket
+Buckets contain subjects and can be assigned to rollouts or ab-tests.
+All subjects inside the same bucket have access to the same feature variants.
+We try to distribute subjects in a way that all buckets have roughly the same weight.
+
+The system starts with zero buckets, so buckets must be increased before subjects are added.
+As a rule of thumb, 10 buckets are good if you have a few hundreds of unit-weight subjects,
+while 100 buckets should be enough if you have more than that.
+
+### Features and Variants
+A feature is a named functionality of your application.
+A variant of that feature is a named implementation of the respective functionality
+(e.g.: if "sorting" is a feature, then "bubble-sort" and "quick-sort" are variants of it).
+
+A feature may have a default variant, which may also be a disabling variant.
+
+A disabling variant is a special type of variant that tells your application that
+no implementation of that feature is to be used.
+The name `__DISABLE__` is reserved for this type of variant.
+
+When determining which variant of a feature a subject should get,
+the order of resolution is:
+1. **None**
+2. **Default variant:** If that feature has a default variant
+3. **Rolled-out variant:** If a rollout of that feature exists and the subject's bucket was assigned
+4. **Variant in AB-testing group:** If a test of that feature is currently live
+5. **Variant overrides:** If the subject is in a group that overrides that feature 
+
+### Rollouts
+A rollout is the serving of a feature variant to a proportion (i.e.: percentage) of the application traffic.
+
+A feature can only have one rollout at a time,
+although the chosen variant for that feature's rollout can be changed at any time.
+
+When a rollout is created, its proportion is always 0%.
+When its increased, more buckets are assigned to it.
+When its decreased, previously assigned bucket are unassigned.
+
+The effective weight of a rollout is the sum of the weights of the assigned buckets.
+It might deviate a bit from `proportion * total_weight` because of eventual bucket imbalances,
+although a rollout of 100% will always cover all buckets, as will a rollout of 0% cover zero buckets.
+
+Rollouts take precedence over default variants in the subject's variants resolution,
+if the subject is in one of the assigned buckets.
+
+### AB Tests
+An AB test is a structured, time-bound experiment
+in which certain features are affected differently for each test-group.
+Usually, a control group gets the stable or baseline variants of each feature
+(the ones which have been previously validated),
+while one or more experimental groups get each a different combination of feature variants.
+
+Each test-group has a proportion (i.e.: desired percentage of traffic weight).
+All proportions must sum up to 1, so that every bucket is assigned to one of the groups.
+
+Concurrent tests affecting the same feature(s) are forbidden.
+
+AB-tests are considered after rollouts and default variants
+in the subject's variants resolution,
+so they take precedence over everything else except for group overrides.
+
+### Groups and Overrides
+A group is an arbitrary, custom-defined collection of subjects.
+It may be configured to override certain features with certain variants.
+
+This is useful when an under-development feature variant must be exposed only
+to a certain group of users, like the product designers, developers or beta testers.
+
+The group override is the last step in the subject variant's resolution,
+so a subject will get the overriden variant regardless of defaults, rollouts and ab-tests.
