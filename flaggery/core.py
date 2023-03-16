@@ -148,6 +148,12 @@ class Flaggery:
             for roll in session.query(Rollout).all():
                 active = buckets if roll.proportion >= 1.0 else buckets[: math.floor(roll.proportion * amount)]
                 roll.buckets += active
+            for test in session.query(AbTest).all():
+                assignments = utils.partition_by_amount(
+                    partition_proportions=[grp.proportion for grp in test.groups], elements=buckets
+                )
+                for grp, bucks in zip(test.groups, assignments):
+                    grp.buckets += bucks
             session.add_all(buckets)
             return [b.id for b in buckets]
 

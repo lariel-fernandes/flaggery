@@ -20,10 +20,22 @@ def test_increase_buckets(flaggery):
     flaggery.add_rollout("A", "foobar")
     flaggery.set_rollout_proportion("foobar", 0.4)
 
+    flaggery.add_feature("curry")
+    flaggery.add_disabling_variant("curry")
+    flaggery.add_variant("B", "curry")
+    groups = {"control": {"curry": "__DISABLE__"}, "exp": {"curry": "B"}}
+    flaggery.add_abtest("t1", next_year(4, 1), next_year(4, 12), groups, [0.8, 0.2])
+
     new_ids = flaggery.increase_buckets(10)
+
     with flaggery.get_rollout("foobar") as roll:
         new_bucks_in = [b for b in roll.buckets if b.id in new_ids]
         assert len(new_bucks_in) == 10 * 0.4
+
+    with flaggery.get_abtest("t1") as test:
+        for grp in test.groups:
+            new_bucks_in = [b for b in grp.buckets if b.id in new_ids]
+            assert len(new_bucks_in) == 10 * grp.proportion
 
 
 def test_add_subject(flaggery):
