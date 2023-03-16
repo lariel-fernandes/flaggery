@@ -1,11 +1,14 @@
+from typing import Union
+
 from fastapi import Request, FastAPI, HTTPException, status
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import ProgrammingError, OperationalError
 
 from flaggery import exceptions as exc
 
 
 class NotAdmin(Exception):
-    status_code = status.HTTP_423_LOCKED
+    pass
 
 
 def format_exc(exception: Exception):
@@ -19,11 +22,6 @@ def format_exc(exception: Exception):
 
 
 def generic_handler(_: Request, exception: Exception, status_code=500):
-    for code_attr in ["status_code", "code"]:
-        if isinstance(code := getattr(exception, code_attr, None), int):
-            status_code = code
-            break
-
     content = {"exception": format_exc(exception)}
 
     if cause := getattr(exception, "cause", None):
@@ -39,9 +37,27 @@ def generic_handler_with_code(status_code: int):
     return handler
 
 
+def handle_db_errors(_: Request, exception: Union[ProgrammingError, OperationalError]):
+    content = {
+        "exception": {
+            "name": exception.__class__.__name__,
+            "message": "",
+            "cause": {
+                "name": exception._message().split(")")[0].lstrip("("),
+                "message": exception._message().split(")")[1].lstrip(" "),
+            },
+        }
+    }
+
+    return JSONResponse(status_code=500, content=content)
+
+
 def setup_exception_handlers(app: FastAPI):
     for exc_class in [Exception, HTTPException]:
         app.exception_handler(exc_class)(generic_handler)
+
+    for exc_class in [ProgrammingError, OperationalError]:
+        app.exception_handler(exc_class)(handle_db_errors)
 
     for code, exc_classes in {
         status.HTTP_404_NOT_FOUND: {
@@ -66,6 +82,9 @@ def setup_exception_handlers(app: FastAPI):
             exc.SubjectNotInGroup,
             exc.FeatureHasChildren,
             exc.VariantIsUsed,
+        },
+        status.HTTP_423_LOCKED: {
+            NotAdmin,
         },
         status.HTTP_500_INTERNAL_SERVER_ERROR: {exc.NoBuckets, exc.FailedToAddBucket, exc.FailedToLoadPlugin},
     }.items():
