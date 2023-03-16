@@ -1,7 +1,8 @@
 from datetime import datetime
+from sqlite3 import Connection as SQLite3Connection
 from typing import Dict, Set, Tuple, Optional
 
-from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean
+from sqlalchemy import Column, Integer, String, Float, UniqueConstraint, ForeignKeyConstraint, Boolean, event, Engine
 from sqlalchemy import ForeignKey, Table
 from sqlalchemy import select, func
 from sqlalchemy.ext.associationproxy import association_proxy
@@ -315,3 +316,11 @@ class AbTest(Base):
 
     def __repr__(self):
         return f"AbTest({self.name})"
+
+
+@event.listens_for(Engine, "connect")
+def _set_sqlite_pragma(dbapi_connection, _):
+    if isinstance(dbapi_connection, SQLite3Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON;")
+        cursor.close()

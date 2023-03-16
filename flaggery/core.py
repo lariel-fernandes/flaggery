@@ -23,9 +23,14 @@ class Flaggery:
         return cls(create_engine(url, **kwargs))
 
     def upgrade_db(self):
-        from flaggery.db.migrations import upgrade_db
+        if str(self.engine.url).startswith("sqlite"):
+            from flaggery.db.models import Base
 
-        upgrade_db(self.engine)
+            Base.metadata.create_all(self.engine)
+        else:
+            from flaggery.db.migrations import upgrade_db
+
+            upgrade_db(self.engine)
 
     @contextmanager
     def _get_or_create_session(self, session: Optional[Session]) -> Session:

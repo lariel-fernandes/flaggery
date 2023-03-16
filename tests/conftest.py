@@ -5,7 +5,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, Engine
 
 from flaggery.core import Flaggery
-from flaggery.db.models import Base
 
 
 @pytest.fixture(scope="function")
@@ -15,14 +14,12 @@ def engine() -> Engine:
 
 
 @pytest.fixture(scope="function")
-def tmp_db(engine: Engine):  # pylint: disable=W0621
-    Base.metadata.create_all(engine)
-    yield None
+def flaggery(engine) -> Flaggery:
+    from flaggery.core import Flaggery  # pylint: disable=C0415
 
-
-@pytest.fixture(scope="function")
-def flaggery(engine, tmp_db) -> Flaggery:  # pylint: disable=W0621,W0613
-    yield Flaggery(engine)
+    flaggery = Flaggery(engine)
+    flaggery.upgrade_db()
+    yield flaggery
 
 
 @pytest.fixture(scope="function")
