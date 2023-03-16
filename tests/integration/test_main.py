@@ -4,6 +4,16 @@ from flaggery import exceptions as exc
 from tests.fixtures import next_year
 
 
+def test_no_buckets(client: TestClient):
+    rv = client.get("/v1/buckets")
+    assert rv.json()["exception"]["name"] == exc.NoBuckets.__name__
+    assert rv.status_code == 500
+
+    rv = client.post("/v1/subjects/42?weight=2")
+    assert rv.json()["exception"]["name"] == exc.NoBuckets.__name__
+    assert rv.status_code == 500
+
+
 def test_increase_buckets(client: TestClient):
     rv = client.put("/v1/buckets?amount=4")
     assert rv.json() == {"bucket_ids": [1, 2, 3, 4]}
@@ -24,6 +34,20 @@ def test_add_subject(client: TestClient):
     rv = client.post("/v1/subjects/32?weight=-1")
     assert rv.json()["exception"]["name"] == exc.ValidationError.__name__
     assert rv.status_code == 400
+
+
+def test_get_buckets(client: TestClient):
+    rv = client.get("/v1/buckets")
+    assert rv.json() == {
+        "total_buckets": 4,
+        "total_weight": 2,
+        "buckets": [
+            {"id": 1, "weight": 2},
+            {"id": 2, "weight": 0},
+            {"id": 3, "weight": 0},
+            {"id": 4, "weight": 0},
+        ],
+    }
 
 
 def test_rm_subject(client: TestClient):

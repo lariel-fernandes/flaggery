@@ -57,6 +57,14 @@ class Flaggery:
                 raise exc.GroupNotFound(group_name)
 
     @contextmanager
+    def get_buckets(self, session: Optional[Session] = None) -> Bucket:
+        with self._get_or_create_session(session) as _session:
+            if bucks := _session.query(Bucket).all():
+                yield bucks
+            else:
+                raise exc.NoBuckets()
+
+    @contextmanager
     def get_bucket(self, buck_id: int, session: Optional[Session] = None) -> Bucket:
         with self._get_or_create_session(session) as _session:
             if buck := _session.query(Bucket).filter(Bucket.id == buck_id).first():

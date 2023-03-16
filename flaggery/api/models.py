@@ -43,6 +43,17 @@ class IncreaseBucketsResponse(BaseModel):
     bucket_ids: List[int]
 
 
+class Bucket(BaseModel):
+    id: int
+    weight: int
+
+
+class GetBucketsResponse(BaseModel):
+    total_buckets: int
+    total_weight: int
+    buckets: List[Bucket]
+
+
 class AddSubjectResponse(BaseModel):
     subject_id: int
     weight: int
